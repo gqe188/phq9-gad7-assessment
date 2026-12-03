@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>心灵晴雨表 · PHQ-9 抑郁与 GAD-7 焦虑自测量表</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="ambient-bg" aria-hidden="true">
+    <div class="ambient-orb orb-1"></div>
+    <div class="ambient-orb orb-2"></div>
+    <div class="ambient-orb orb-3"></div>
+  </div>
+
+  <div class="app-shell">
+    <header class="site-header">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 32 32" fill="none">
+            <circle cx="16" cy="16" r="14" stroke="currentColor" stroke-width="1.6" opacity="0.35" />
+            <path d="M16 7C12.5 11.2 10.5 14.8 10.5 18.2C10.5 21.4 12.96 24 16 24C19.04 24 21.5 21.4 21.5 18.2C21.5 14.8 19.5 11.2 16 7Z" fill="currentColor" opacity="0.18" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" />
+            <path d="M16 12.5V22M16 17.5L19 15" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
+          </svg>
+        </span>
+        <div>
+          <span class="brand-title">心灵晴雨表</span>
+          <span class="brand-subtitle">PHQ-9 · GAD-7 专业心理自测</span>
+        </div>
+      </div>
+
+      <nav class="header-actions" aria-label="页面功能">
+        <button type="button" class="ghost-btn" id="btn-open-history" title="查看历史自测记录">
+          <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
+            <path d="M10 5V10L13 12" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M3.5 10A6.5 6.5 0 1 0 5.4 5.4L3.5 7.2M3.5 3.8V7.2H6.9" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          <span>历史记录</span>
+          <span class="badge-count" id="history-count" hidden>0</span>
+        </button>
+        <button type="button" class="ghost-btn" id="btn-open-info" title="量表说明与隐私声明">
+          <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
+            <circle cx="10" cy="10" r="7.5" stroke="currentColor" stroke-width="1.6"/>
+            <path d="M10 9V14M10 6.2V6.3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+          </svg>
+          <span>量表说明</span>
+        </button>
+      </nav>
+    </header>
+
+    <main class="main-content">
+      <!-- ==================== VIEW 1: WELCOME ==================== -->
+      <section id="view-welcome" class="view active" aria-labelledby="welcome-heading">
+        <div class="hero-card">
+          <div class="hero-pill">
+            <span class="dot"></span>
+            国际通用临床筛查量表 · 本地隐私计算
+          </div>
+          <h1 id="welcome-heading" class="hero-title">
+            花 3 分钟，温柔地倾听<br />自己最近的情绪状态
+          </h1>
+          <p class="hero-desc">
+            本自测采用国际医学界广泛使用的 <strong>PHQ-9（患者健康问卷）</strong> 与
+            <strong>GAD-7（广泛性焦虑障碍量表）</strong>，帮助您客观梳理过去两周内的情绪、睡眠、精力与担忧状况。
+          </p>
+
+          <div class="mode-selector" role="radiogroup" aria-label="选择测评模式">
+            <label class="mode-card selected" data-mode="both">
+              <input type="radio" name="assessment-mode" value="both" checked />
+              <div class="mode-card-top">
+                <span class="mode-tag recommended">推荐</span>
+                <span class="mode-time">约 3 分钟 · 16 题</span>
+              </div>
+              <div class="mode-name">联合完整自测</div>
+              <div class="mode-detail">同时评估抑郁情绪（PHQ-9）与焦虑状态（GAD-7），生成完整对比报告。</div>
+            </label>
+
+            <label class="mode-card" data-mode="phq9">
+              <input type="radio" name="assessment-mode" value="phq9" />
+              <div class="mode-card-top">
+                <span class="mode-tag">抑郁筛查</span>
+                <span class="mode-time">约 2 分钟 · 9 题</span>
+              </div>
+              <div class="mode-name">仅测 PHQ-9</div>
+              <div class="mode-detail">聚焦情绪低落、兴趣减退、睡眠与精力等抑郁相关维度。</div>
+            </label>
+
+            <label class="mode-card" data-mode="gad7">
+              <input type="radio" name="assessment-mode" value="gad7" />
+              <div class="mode-card-top">
+                <span class="mode-tag">焦虑筛查</span>
+                <span class="mode-time">约 1.5 分钟 · 7 题</span>
+              </div>
+              <div class="mode-name">仅测 GAD-7</div>
+              <div class="mode-detail">聚焦过度担忧、紧张不安、难以放松与易怒等焦虑维度。</div>
+            </label>
+          </div>
+
+          <div class="hero-cta-row">
+            <button type="button" class="primary-btn large" id="btn-start">
+              <span>开始自测</span>
+              <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                <path d="M4.5 10H15.5M11 5.5L15.5 10L11 14.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </button>
+            <div class="privacy-note">
+              <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                <path d="M10 2.5L4 5V9.5C4 13.4 6.55 16.95 10 18C13.45 16.95 16 13.4 16 9.5V5L10 2.5Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>
+                <path d="M7.5 10L9.2 11.7L12.8 8.1" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+              <span>所有作答仅保存在您的浏览器本地，不上传任何服务器</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="feature-strip">
+          <div class="feature-item">
+            <div class="feature-title">过去两周为时间窗</div>
+            <p>请依据最近 14 天内的真实感受作答，无需过度思虑，第一直觉往往最准确。</p>
+          </div>
+          <div class="feature-item">
+            <div class="feature-title">支持逐题 / 全览切换</div>
+            <p>支持键盘数字键 1–4 快捷选择，也可随时切换至列表模式一次性核对或修改。</p>
+          </div>
+          <div class="feature-item">
+            <div class="feature-title">仅供自我觉察参考</div>
+            <p>量表得分不代表医学诊断；若持续感到困扰，建议携带报告向专业医生咨询。</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== VIEW 2: QUESTIONNAIRE ==================== -->
+      <section id="view-quiz" class="view" aria-labelledby="quiz-section-title" hidden>
+        <div class="quiz-topbar">
+          <button type="button" class="text-btn" id="btn-back-home">
+            <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
+              <path d="M12.5 5L7.5 10L12.5 15" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+            返回首页
+          </button>
+
+          <div class="quiz-controls">
+            <div class="segmented-toggle" role="group" aria-label="答题视图切换">
+              <button type="button" class="seg-btn active" data-layout="step" id="btn-layout-step">逐题专注</button>
+              <button type="button" class="seg-btn" data-layout="list" id="btn-layout-list">全题列表</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="progress-panel">
+          <div class="progress-meta">
+            <span class="scale-badge" id="quiz-scale-badge">PHQ-9 抑郁筛查</span>
+            <span class="progress-text" id="quiz-progress-text">第 1 题 / 共 16 题</span>
+          </div>
+          <div class="progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="quiz-progress-bar">
+            <div class="progress-fill" id="quiz-progress-fill"></div>
+          </div>
+          <div class="dot-nav" id="quiz-dot-nav" aria-label="题目跳转"></div>
+        </div>
+
+        <!-- Step-by-step Mode -->
+        <div id="quiz-step-container" class="quiz-card">
+          <div class="timeframe-banner">
+            <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
+              <rect x="3" y="4.5" width="14" height="12.5" rx="2.5" stroke="currentColor" stroke-width="1.5"/>
+              <path d="M6.5 2.5V5.5M13.5 2.5V5.5M3 8.5H17" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+            </svg>
+            <span>在<strong>过去的两周</strong>里，您有多少时间受到以下问题的困扰？</span>
+          </div>
+
+          <div class="question-block">
+            <div class="question-index" id="step-q-index">题目 01</div>
+            <h2 id="quiz-section-title" class="question-text"></h2>
+          </div>
+
+          <div class="options-stack" id="step-options" role="radiogroup" aria-labelledby="quiz-section-title"></div>
+
+          <div class="step-footer">
+            <button type="button" class="secondary-btn" id="btn-prev-q">
+              <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                <path d="M12 5L7 10L12 15" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+              上一题
+            </button>
+            <span class="keyboard-hint">提示：按键盘 1–4 可快速作答</span>
+            <button type="button" class="primary-btn" id="btn-next-q">
+              <span>下一题</span>
+              <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                <path d="M8 5L13 10L8 15" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </button>
+          </div>
+        </div>
+
+        <!-- Full List Mode -->
+        <div id="quiz-list-container" class="quiz-list-wrapper" hidden>
+          <div class="timeframe-banner list-banner">
+            <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
+              <rect x="3" y="4.5" width="14" height="12.5" rx="2.5" stroke="currentColor" stroke-width="1.5"/>
+              <path d="M6.5 2.5V5.5M13.5 2.5V5.5M3 8.5H17" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+            </svg>
+            <span>在<strong>过去的两周</strong>里，您有多少时间受到以下任何问题的困扰？</span>
+          </div>
+
+          <div id="list-questions-body"></div>
+
+          <div class="list-submit-bar">
+            <div class="list-status" id="list-completion-status">尚有题目未作答</div>
+            <button type="button" class="primary-btn large" id="btn-submit-list">
+              查看评估报告
+            </button>
+          </div>
+        </div>
+
+        <!-- Functional Impact Supplemental Step -->
+        <div id="quiz-impact-container" class="quiz-card" hidden>
+          <div class="timeframe-banner subtle">
+            <span>补充感知评估（不计入量表总分，帮助您更好地评估生活影响）</span>
+          </div>
+          <div class="question-block">
+            <div class="question-index">日常功能影响</div>
+            <h2 class="question-text">如果您遇到上述任何问题，这些问题在多大程度上使您难以工作、处理家务或与他人相处？</h2>
+          </div>
+          <div class="options-stack" id="impact-options" role="radiogroup" aria-label="日常功能影响程度"></div>
+          <div class="step-footer">
+            <button type="button" class="secondary-btn" id="btn-impact-back">
+              <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                <path d="M12 5L7 10L12 15" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+              返回题目
+            </button>
+            <button type="button" class="primary-btn large" id="btn-finish-assessment">
+              生成评估报告
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== VIEW 3: RESULTS ==================== -->
+      <section id="view-result" class="view" aria-labelledby="result-heading" hidden>
+        <div class="result-header-bar no-print">
+          <button type="button" class="text-btn" id="btn-result-home">
+            <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
+              <path d="M12.5 5L7.5 10L12.5 15" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+            返回首页
+          </button>
+          <div class="result-action-group">
+            <button type="button" class="secondary-btn" id="btn-copy-summary">
+              <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                <rect x="7" y="7" width="9" height="10" rx="1.8" stroke="currentColor" stroke-width="1.5"/>
+                <path d="M13 7V5.2C13 4.26 12.24 3.5 11.3 3.5H5.7C4.76 3.5 4 4.26 4 5.2V12.8C4 13.74 4.76 14.5 5.7 14.5H7" stroke="currentColor" stroke-width="1.5"/>
+              </svg>
+              <span>复制摘要</span>
+            </button>
+            <button type="button" class="secondary-btn" id="btn-print-report">
+              <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                <path d="M6 7V3.5H14V7M6 14H4.5C3.67 14 3 13.33 3 12.5V9C3 8.17 3.67 7.5 4.5 7.5H15.5C16.33 7.5 17 8.17 17 9V12.5C17 13.33 16.33 14 15.5 14H14" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>
+                <rect x="6" y="11.5" width="8" height="5" rx="1" stroke="currentColor" stroke-width="1.5"/>
+              </svg>
+              <span>打印 / 保存 PDF</span>
+            </button>
+            <button type="button" class="primary-btn" id="btn-retake">重新测评</button>
+          </div>
+        </div>
+
+        <div class="report-banner">
+          <div>
+            <span class="report-eyebrow">自测评估报告</span>
+            <h1 id="result-heading" class="report-title">近期情绪健康概览</h1>
+          </div>
+          <div class="report-meta" id="report-meta-time"></div>
+        </div>
+
+        <!-- Crisis / Urgent Support Banner (Shown dynamically when Item 9 >= 1 or high severity) -->
+        <div id="crisis-banner" class="crisis-card" hidden role="alert">
+          <div class="crisis-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none">
+              <path d="M12 21C12 21 4 15.5 4 9.5C4 6.5 6.4 4.2 9.2 4.2C10.8 4.2 12 5.1 12 5.1C12 5.1 13.2 4.2 14.8 4.2C17.6 4.2 20 6.5 20 9.5C20 15.5 12 21 12 21Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>
+            </svg>
+          </div>
+          <div class="crisis-content">
+            <h2 id="crisis-title">请知道，您不必独自承受这些感受</h2>
+            <p id="crisis-desc"></p>
+            <div class="hotline-grid">
+              <div class="hotline-item">
+                <span class="hotline-name">全国统一心理援助热线</span>
+                <strong class="hotline-num">12356</strong>
+                <span class="hotline-note">24小时免费专业心理支持</span>
+              </div>
+              <div class="hotline-item">
+                <span class="hotline-name">希望24热线（生命危机干预）</span>
+                <strong class="hotline-num">400-161-9995</strong>
+                <span class="hotline-note">全天候倾听与情绪支持</span>
+              </div>
+              <div class="hotline-item">
+                <span class="hotline-name">北京心理危机研究与干预中心</span>
+                <strong class="hotline-num">800-810-1117 / 010-82951332</strong>
+                <span class="hotline-note">座机拨打 800 · 手机拨打 010</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Score Summary Grid -->
+        <div class="score-cards-grid" id="score-cards-grid"></div>
+
+        <!-- Functional Impact & Key Highlights -->
+        <div class="insights-grid">
+          <div class="insight-card">
+            <h3 class="card-section-title">重点关注维度</h3>
+            <p class="card-section-sub">得分较高的条目往往是目前最消耗您精力的地方</p>
+            <div id="symptom-breakdown" class="breakdown-list"></div>
+          </div>
+
+          <div class="insight-card">
+            <h3 class="card-section-title">温和调适建议</h3>
+            <p class="card-section-sub" id="impact-summary-line"></p>
+            <ul id="care-suggestions" class="care-list"></ul>
+          </div>
+        </div>
+
+        <!-- Answer Detail Accordion / Table -->
+        <details class="detail-accordion" open>
+          <summary>查看本次各题作答明细</summary>
+          <div id="answer-detail-tables" class="detail-tables-wrap"></div>
+        </details>
+
+        <footer class="clinical-disclaimer">
+          <strong>医学声明：</strong>PHQ-9 与 GAD-7 为标准化心理健康筛查工具，仅反映您过去两周的主观感受，<strong>不能替代精神科医生或临床心理师的正式诊断</strong>。若您的症状持续两周以上并明显影响生活、学习或工作，建议前往正规医院心理科/精神科或寻求专业心理咨询帮助。
+        </footer>
+      </section>
+    </main>
+  </div>
+
+  <!-- ==================== MODAL: HISTORY ==================== -->
+  <div class="modal-backdrop" id="modal-history" hidden>
+    <div class="modal-dialog" role="dialog" aria-modal="true" aria-labelledby="history-modal-title">
+      <div class="modal-header">
+        <h2 id="history-modal-title">历史自测记录</h2>
+        <button type="button" class="icon-close" data-close-modal="modal-history" aria-label="关闭">×</button>
+      </div>
+      <div class="modal-body" id="history-modal-body"></div>
+      <div class="modal-footer">
+        <button type="button" class="danger-text-btn" id="btn-clear-history">清空本地记录</button>
+        <button type="button" class="secondary-btn" data-close-modal="modal-history">关闭</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: SCALE INFO ==================== -->
+  <div class="modal-backdrop" id="modal-info" hidden>
+    <div class="modal-dialog" role="dialog" aria-modal="true" aria-labelledby="info-modal-title">
+      <div class="modal-header">
+        <h2 id="info-modal-title">关于 PHQ-9 与 GAD-7 量表</h2>
+        <button type="button" class="icon-close" data-close-modal="modal-info" aria-label="关闭">×</button>
+      </div>
+      <div class="modal-body info-prose">
+        <h3>1. PHQ-9（患者健康问卷-9项）</h3>
+        <p>由 Kroenke 等人基于 DSM 抑郁发作诊断标准编制，共 9 个条目，每题 0–3 分，总分 <strong>0–27 分</strong>。</p>
+        <div class="cutoff-table">
+          <div><span>0 – 4 分</span><span>无抑郁症状（正常范围）</span></div>
+          <div><span>5 – 9 分</span><span>轻度抑郁情绪</span></div>
+          <div><span>10 – 14 分</span><span>中度抑郁症状</span></div>
+          <div><span>15 – 19 分</span><span>中重度抑郁症状</span></div>
+          <div><span>20 – 27 分</span><span>重度抑郁症状</span></div>
+        </div>
+
+        <h3>2. GAD-7（广泛性焦虑障碍量表-7项）</h3>
+        <p>由 Spitzer 等人编制，用于筛查广泛性焦虑症状及评估严重程度，共 7 个条目，每题 0–3 分，总分 <strong>0–21 分</strong>。</p>
+        <div class="cutoff-table">
+          <div><span>0 – 4 分</span><span>无焦虑症状（正常范围）</span></div>
+          <div><span>5 – 9 分</span><span>轻度焦虑情绪</span></div>
+          <div><span>10 – 14 分</span><span>中度焦虑症状</span></div>
+          <div><span>15 – 21 分</span><span>重度焦虑症状</span></div>
+        </div>
+
+        <h3>3. 隐私与数据安全</h3>
+        <p>本页面为纯前端静态应用，不连接任何外部后台。您的测评作答与历史记录仅存储在当前浏览器的 <code>localStorage</code> 中，您可随时在“历史记录”中一键清空。</p>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="primary-btn" data-close-modal="modal-info">我知道了</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast notification -->
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+  <script src="app.js"></script>
+</body>
+</html>
