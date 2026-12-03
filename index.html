@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>心灵晴雨表 · PHQ-9 抑郁与 GAD-7 焦虑自测量表</title>
+  <title>心灵晴雨表 · 权威心理自测量表合集（PHQ-9 / GAD-7 / SDS / SAS / BDI-II / BAI / DASS-21 / SCL-90）</title>
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
@@ -25,7 +25,7 @@
         </span>
         <div>
           <span class="brand-title">心灵晴雨表</span>
-          <span class="brand-subtitle">PHQ-9 · GAD-7 专业心理自测</span>
+          <span class="brand-subtitle">权威情绪自评与临床量表指南</span>
         </div>
       </div>
 
@@ -38,95 +38,145 @@
           <span>历史记录</span>
           <span class="badge-count" id="history-count" hidden>0</span>
         </button>
-        <button type="button" class="ghost-btn" id="btn-open-info" title="量表说明与隐私声明">
+        <button type="button" class="ghost-btn" id="btn-open-info" title="量表使用与隐私说明">
           <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
             <circle cx="10" cy="10" r="7.5" stroke="currentColor" stroke-width="1.6"/>
             <path d="M10 9V14M10 6.2V6.3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
           </svg>
-          <span>量表说明</span>
+          <span>选表指南</span>
         </button>
       </nav>
     </header>
 
     <main class="main-content">
-      <!-- ==================== VIEW 1: WELCOME ==================== -->
+      <!-- ==================== VIEW 1: WELCOME & CATALOG ==================== -->
       <section id="view-welcome" class="view active" aria-labelledby="welcome-heading">
+        <!-- Quick Start Spotlight for First-Time / Simple Screening -->
         <div class="hero-card">
-          <div class="hero-pill">
-            <span class="dot"></span>
-            国际通用临床筛查量表 · 本地隐私计算
-          </div>
-          <h1 id="welcome-heading" class="hero-title">
-            花 3 分钟，温柔地倾听<br />自己最近的情绪状态
-          </h1>
-          <p class="hero-desc">
-            本自测采用国际医学界广泛使用的 <strong>PHQ-9（患者健康问卷）</strong> 与
-            <strong>GAD-7（广泛性焦虑障碍量表）</strong>，帮助您客观梳理过去两周内的情绪、睡眠、精力与担忧状况。
-          </p>
-
-          <div class="mode-selector" role="radiogroup" aria-label="选择测评模式">
-            <label class="mode-card selected" data-mode="both">
-              <input type="radio" name="assessment-mode" value="both" checked />
-              <div class="mode-card-top">
-                <span class="mode-tag recommended">推荐</span>
-                <span class="mode-time">约 3 分钟 · 16 题</span>
-              </div>
-              <div class="mode-name">联合完整自测</div>
-              <div class="mode-detail">同时评估抑郁情绪（PHQ-9）与焦虑状态（GAD-7），生成完整对比报告。</div>
-            </label>
-
-            <label class="mode-card" data-mode="phq9">
-              <input type="radio" name="assessment-mode" value="phq9" />
-              <div class="mode-card-top">
-                <span class="mode-tag">抑郁筛查</span>
-                <span class="mode-time">约 2 分钟 · 9 题</span>
-              </div>
-              <div class="mode-name">仅测 PHQ-9</div>
-              <div class="mode-detail">聚焦情绪低落、兴趣减退、睡眠与精力等抑郁相关维度。</div>
-            </label>
-
-            <label class="mode-card" data-mode="gad7">
-              <input type="radio" name="assessment-mode" value="gad7" />
-              <div class="mode-card-top">
-                <span class="mode-tag">焦虑筛查</span>
-                <span class="mode-time">约 1.5 分钟 · 7 题</span>
-              </div>
-              <div class="mode-name">仅测 GAD-7</div>
-              <div class="mode-detail">聚焦过度担忧、紧张不安、难以放松与易怒等焦虑维度。</div>
-            </label>
-          </div>
-
-          <div class="hero-cta-row">
-            <button type="button" class="primary-btn large" id="btn-start">
-              <span>开始自测</span>
-              <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
-                <path d="M4.5 10H15.5M11 5.5L15.5 10L11 14.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
-              </svg>
-            </button>
-            <div class="privacy-note">
-              <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
-                <path d="M10 2.5L4 5V9.5C4 13.4 6.55 16.95 10 18C13.45 16.95 16 13.4 16 9.5V5L10 2.5Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>
-                <path d="M7.5 10L9.2 11.7L12.8 8.1" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
-              </svg>
-              <span>所有作答仅保存在您的浏览器本地，不上传任何服务器</span>
+          <div class="hero-top-row">
+            <div class="hero-pill">
+              <span class="dot"></span>
+              首次自查首选 · 本地隐私计算 · 零数据上传
             </div>
           </div>
+
+          <div class="hero-split">
+            <div class="hero-main">
+              <h1 id="welcome-heading" class="hero-title">
+                不知道从哪一份开始？<br />先做 3 分钟「PHQ-9 + GAD-7」就够了
+              </h1>
+              <p class="hero-desc">
+                如果您是<strong>第一次进行心理自测</strong>，或只想<strong>简单快速地了解近期情绪</strong>，临床最推荐国际通用的
+                <strong>PHQ-9（抑郁 9 题）+ GAD-7（焦虑 7 题）</strong> 联合筛查。下方也完整收录了医院常见的 SDS/SAS、心理学权威 BDI-II/BAI、多维 DASS-21/SCL-90，以及仅供就诊了解的临床他评量表。
+              </p>
+
+              <div class="hero-cta-row">
+                <button type="button" class="primary-btn large" id="btn-quick-phq-gad">
+                  <span>立即开始 PHQ-9 + GAD-7（推荐）</span>
+                  <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                    <path d="M4.5 10H15.5M11 5.5L15.5 10L11 14.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+                  </svg>
+                </button>
+                <a href="#scale-directory" class="secondary-btn" id="btn-browse-all">
+                  <span>浏览全部 11 项分类量表</span>
+                </a>
+              </div>
+              <div class="privacy-note hero-privacy">
+                <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                  <path d="M10 2.5L4 5V9.5C4 13.4 6.55 16.95 10 18C13.45 16.95 16 13.4 16 9.5V5L10 2.5Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>
+                  <path d="M7.5 10L9.2 11.7L12.8 8.1" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+                <span>纯浏览器本地运算，支持中途进度自动暂存，随时可清空</span>
+              </div>
+            </div>
+
+            <!-- Interactive Scenario Guide -->
+            <aside class="guide-box" aria-label="场景选表向导">
+              <div class="guide-box-title">按需求 3 秒选表</div>
+              <button type="button" class="guide-scenario" data-jump-assessment="phq_gad">
+                <span class="guide-tag">最省心</span>
+                <div>
+                  <strong>第一次测 / 想简单快筛</strong>
+                  <span>PHQ-9 + GAD-7（16 题 · 约 3 分钟）</span>
+                </div>
+              </button>
+              <button type="button" class="guide-scenario" data-jump-assessment="sds_sas">
+                <span class="guide-tag">医院常见</span>
+                <div>
+                  <strong>参考国内医院心理科 / 体检常用</strong>
+                  <span>SDS + SAS 标准分联合（40 题）</span>
+                </div>
+              </button>
+              <button type="button" class="guide-scenario" data-jump-assessment="dass21">
+                <span class="guide-tag">职场/学业</span>
+                <div>
+                  <strong>一次看抑郁、焦虑与压力三维度</strong>
+                  <span>DASS-21 简版（21 题 · 约 4 分钟）</span>
+                </div>
+              </button>
+              <button type="button" class="guide-scenario" data-jump-assessment="bdi2">
+                <span class="guide-tag">认知深度</span>
+                <div>
+                  <strong>深入评估自我评价与思维模式</strong>
+                  <span>BDI-II 贝克抑郁量表（21 题）</span>
+                </div>
+              </button>
+              <button type="button" class="guide-scenario" data-scroll-target="section-clinician">
+                <span class="guide-tag">去医院前</span>
+                <div>
+                  <strong>了解医生面诊常用的金标准</strong>
+                  <span>查看 HAMD / HAMA / MADRS 科普</span>
+                </div>
+              </button>
+            </aside>
+          </div>
         </div>
 
-        <div class="feature-strip">
-          <div class="feature-item">
-            <div class="feature-title">过去两周为时间窗</div>
-            <p>请依据最近 14 天内的真实感受作答，无需过度思虑，第一直觉往往最准确。</p>
+        <!-- Draft Recovery Banner (if unfinished session exists) -->
+        <div id="draft-banner" class="draft-banner" hidden>
+          <div>
+            <strong>检测到未完成的测评草稿：</strong>
+            <span id="draft-banner-text"></span>
           </div>
-          <div class="feature-item">
-            <div class="feature-title">支持逐题 / 全览切换</div>
-            <p>支持键盘数字键 1–4 快捷选择，也可随时切换至列表模式一次性核对或修改。</p>
-          </div>
-          <div class="feature-item">
-            <div class="feature-title">仅供自我觉察参考</div>
-            <p>量表得分不代表医学诊断；若持续感到困扰，建议携带报告向专业医生咨询。</p>
+          <div class="draft-actions">
+            <button type="button" class="primary-btn" id="btn-resume-draft">继续作答</button>
+            <button type="button" class="text-btn" id="btn-discard-draft">放弃草稿</button>
           </div>
         </div>
+
+        <!-- Categorized Directory -->
+        <section id="scale-directory" class="directory-section" aria-label="量表分类目录">
+          <div class="directory-head">
+            <div>
+              <span class="section-eyebrow">分类量表库</span>
+              <h2 class="directory-title">一、权威自评量表（适合个人初筛与医院常规机测）</h2>
+            </div>
+            <div class="category-tabs" role="tablist" aria-label="量表分类筛选">
+              <button type="button" class="cat-tab active" data-cat="all">全部自评</button>
+              <button type="button" class="cat-tab" data-cat="intl_brief">1. 国际简版（推荐）</button>
+              <button type="button" class="cat-tab" data-cat="cn_hospital">2. 国内医院常见</button>
+              <button type="button" class="cat-tab" data-cat="cbt_authority">3. 认知权威</button>
+              <button type="button" class="cat-tab" data-cat="multi_dim">4. 多维综合</button>
+            </div>
+          </div>
+
+          <div id="self-rating-groups" class="scale-groups-stack"></div>
+        </section>
+
+        <!-- Section II: Clinician-Rated Scales -->
+        <section id="section-clinician" class="clinician-section" aria-labelledby="clinician-heading">
+          <div class="clinician-header">
+            <div>
+              <span class="section-eyebrow warm">仅科普与就诊参考 · 不用于个人自测</span>
+              <h2 id="clinician-heading" class="directory-title">二、临床他评量表（医生面诊时使用）</h2>
+              <p class="clinician-intro">
+                前往医院精神科或心理科就诊时，医生在面诊交谈过程中常会使用以下“金标准”他评工具来判断病情严重程度或追踪疗效。由于这些量表需要结合<strong>面部表情、言语迟滞、行为表现等客观观察</strong>打分，因此本页面不提供个人自测评分，但您可以点击查看其评估维度，提前了解面诊流程。
+              </p>
+            </div>
+          </div>
+
+          <div id="clinician-cards-grid" class="clinician-grid"></div>
+        </section>
       </section>
 
       <!-- ==================== VIEW 2: QUESTIONNAIRE ==================== -->
@@ -136,8 +186,10 @@
             <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
               <path d="M12.5 5L7.5 10L12.5 15" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
             </svg>
-            返回首页
+            返回量表库
           </button>
+
+          <div class="quiz-title-chip" id="quiz-assessment-name"></div>
 
           <div class="quiz-controls">
             <div class="segmented-toggle" role="group" aria-label="答题视图切换">
@@ -146,6 +198,8 @@
             </div>
           </div>
         </div>
+
+        <div id="quiz-caution-banner" class="caution-banner" hidden></div>
 
         <div class="progress-panel">
           <div class="progress-meta">
@@ -165,7 +219,7 @@
               <rect x="3" y="4.5" width="14" height="12.5" rx="2.5" stroke="currentColor" stroke-width="1.5"/>
               <path d="M6.5 2.5V5.5M13.5 2.5V5.5M3 8.5H17" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
             </svg>
-            <span>在<strong>过去的两周</strong>里，您有多少时间受到以下问题的困扰？</span>
+            <span id="step-timeframe-text"></span>
           </div>
 
           <div class="question-block">
@@ -182,7 +236,7 @@
               </svg>
               上一题
             </button>
-            <span class="keyboard-hint">提示：按键盘 1–4 可快速作答</span>
+            <span class="keyboard-hint" id="step-keyboard-hint">提示：按键盘数字键可快速作答</span>
             <button type="button" class="primary-btn" id="btn-next-q">
               <span>下一题</span>
               <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
@@ -192,23 +246,25 @@
           </div>
         </div>
 
-        <!-- Full List Mode -->
+        <!-- List / Paginated List Mode -->
         <div id="quiz-list-container" class="quiz-list-wrapper" hidden>
           <div class="timeframe-banner list-banner">
             <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
               <rect x="3" y="4.5" width="14" height="12.5" rx="2.5" stroke="currentColor" stroke-width="1.5"/>
               <path d="M6.5 2.5V5.5M13.5 2.5V5.5M3 8.5H17" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
             </svg>
-            <span>在<strong>过去的两周</strong>里，您有多少时间受到以下任何问题的困扰？</span>
+            <span id="list-timeframe-text"></span>
           </div>
 
+          <div id="list-pagination-bar" class="list-pagination-bar" hidden></div>
           <div id="list-questions-body"></div>
 
           <div class="list-submit-bar">
             <div class="list-status" id="list-completion-status">尚有题目未作答</div>
-            <button type="button" class="primary-btn large" id="btn-submit-list">
-              查看评估报告
-            </button>
+            <div class="list-submit-actions">
+              <button type="button" class="secondary-btn" id="btn-list-next-page" hidden>下一页</button>
+              <button type="button" class="primary-btn large" id="btn-submit-list">查看评估报告</button>
+            </div>
           </div>
         </div>
 
@@ -243,7 +299,7 @@
             <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
               <path d="M12.5 5L7.5 10L12.5 15" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
             </svg>
-            返回首页
+            返回量表库
           </button>
           <div class="result-action-group">
             <button type="button" class="secondary-btn" id="btn-copy-summary">
@@ -266,13 +322,13 @@
 
         <div class="report-banner">
           <div>
-            <span class="report-eyebrow">自测评估报告</span>
+            <span class="report-eyebrow" id="report-eyebrow">自测评估报告</span>
             <h1 id="result-heading" class="report-title">近期情绪健康概览</h1>
           </div>
           <div class="report-meta" id="report-meta-time"></div>
         </div>
 
-        <!-- Crisis / Urgent Support Banner (Shown dynamically when Item 9 >= 1 or high severity) -->
+        <!-- Crisis / Urgent Support Banner -->
         <div id="crisis-banner" class="crisis-card" hidden role="alert">
           <div class="crisis-icon" aria-hidden="true">
             <svg viewBox="0 0 24 24" fill="none">
@@ -305,29 +361,32 @@
         <!-- Score Summary Grid -->
         <div class="score-cards-grid" id="score-cards-grid"></div>
 
+        <!-- Extra Note for SCL-90 / Specific Scales -->
+        <div id="report-extra-note" class="report-note-box" hidden></div>
+
         <!-- Functional Impact & Key Highlights -->
         <div class="insights-grid">
           <div class="insight-card">
-            <h3 class="card-section-title">重点关注维度</h3>
-            <p class="card-section-sub">得分较高的条目往往是目前最消耗您精力的地方</p>
+            <h3 class="card-section-title" id="breakdown-title">重点关注维度</h3>
+            <p class="card-section-sub" id="breakdown-sub">得分较高的条目往往是目前最消耗您精力的地方</p>
             <div id="symptom-breakdown" class="breakdown-list"></div>
           </div>
 
           <div class="insight-card">
-            <h3 class="card-section-title">温和调适建议</h3>
+            <h3 class="card-section-title">温和调适与就医参考</h3>
             <p class="card-section-sub" id="impact-summary-line"></p>
             <ul id="care-suggestions" class="care-list"></ul>
           </div>
         </div>
 
-        <!-- Answer Detail Accordion / Table -->
-        <details class="detail-accordion" open>
+        <!-- Answer Detail Accordion -->
+        <details class="detail-accordion">
           <summary>查看本次各题作答明细</summary>
           <div id="answer-detail-tables" class="detail-tables-wrap"></div>
         </details>
 
         <footer class="clinical-disclaimer">
-          <strong>医学声明：</strong>PHQ-9 与 GAD-7 为标准化心理健康筛查工具，仅反映您过去两周的主观感受，<strong>不能替代精神科医生或临床心理师的正式诊断</strong>。若您的症状持续两周以上并明显影响生活、学习或工作，建议前往正规医院心理科/精神科或寻求专业心理咨询帮助。
+          <strong>医学声明：</strong>所有自评量表均为标准化心理健康筛查工具，仅反映您近期的自我感受，<strong>不能替代精神科医生或临床心理师的正式诊断</strong>。若您前往医院心理科就诊，可打印或携带本报告作为面诊沟通参考（医生通常会进一步结合 HAMD、HAMA、MADRS 等他评工具进行专业诊断）。
         </footer>
       </section>
     </main>
@@ -348,38 +407,48 @@
     </div>
   </div>
 
-  <!-- ==================== MODAL: SCALE INFO ==================== -->
-  <div class="modal-backdrop" id="modal-info" hidden>
-    <div class="modal-dialog" role="dialog" aria-modal="true" aria-labelledby="info-modal-title">
+  <!-- ==================== MODAL: CLINICIAN SCALE REFERENCE ==================== -->
+  <div class="modal-backdrop" id="modal-clinician" hidden>
+    <div class="modal-dialog modal-wide" role="dialog" aria-modal="true" aria-labelledby="clinician-modal-title">
       <div class="modal-header">
-        <h2 id="info-modal-title">关于 PHQ-9 与 GAD-7 量表</h2>
+        <h2 id="clinician-modal-title">临床他评量表参考</h2>
+        <button type="button" class="icon-close" data-close-modal="modal-clinician" aria-label="关闭">×</button>
+      </div>
+      <div class="modal-body" id="clinician-modal-body"></div>
+      <div class="modal-footer">
+        <button type="button" class="primary-btn" data-close-modal="modal-clinician">我知道了</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: SELECTION GUIDE & INFO ==================== -->
+  <div class="modal-backdrop" id="modal-info" hidden>
+    <div class="modal-dialog modal-wide" role="dialog" aria-modal="true" aria-labelledby="info-modal-title">
+      <div class="modal-header">
+        <h2 id="info-modal-title">量表分类指南与选表建议</h2>
         <button type="button" class="icon-close" data-close-modal="modal-info" aria-label="关闭">×</button>
       </div>
       <div class="modal-body info-prose">
-        <h3>1. PHQ-9（患者健康问卷-9项）</h3>
-        <p>由 Kroenke 等人基于 DSM 抑郁发作诊断标准编制，共 9 个条目，每题 0–3 分，总分 <strong>0–27 分</strong>。</p>
-        <div class="cutoff-table">
-          <div><span>0 – 4 分</span><span>无抑郁症状（正常范围）</span></div>
-          <div><span>5 – 9 分</span><span>轻度抑郁情绪</span></div>
-          <div><span>10 – 14 分</span><span>中度抑郁症状</span></div>
-          <div><span>15 – 19 分</span><span>中重度抑郁症状</span></div>
-          <div><span>20 – 27 分</span><span>重度抑郁症状</span></div>
-        </div>
+        <h3>1. 第一次自测或想快速了解状态：选 PHQ-9 + GAD-7</h3>
+        <p>共 16 题，约 3 分钟即可完成。两者是全球基层医疗、精神科最常用的联合初筛组合，灵敏度高、问题直白、无需复杂换算。</p>
 
-        <h3>2. GAD-7（广泛性焦虑障碍量表-7项）</h3>
-        <p>由 Spitzer 等人编制，用于筛查广泛性焦虑症状及评估严重程度，共 7 个条目，每题 0–3 分，总分 <strong>0–21 分</strong>。</p>
-        <div class="cutoff-table">
-          <div><span>0 – 4 分</span><span>无焦虑症状（正常范围）</span></div>
-          <div><span>5 – 9 分</span><span>轻度焦虑情绪</span></div>
-          <div><span>10 – 14 分</span><span>中度焦虑症状</span></div>
-          <div><span>15 – 21 分</span><span>重度焦虑症状</span></div>
-        </div>
+        <h3>2. 想模拟国内医院心理科 / 体检常规测试：选 SDS + SAS</h3>
+        <p>各 20 题，采用 Zung 氏标准分制（粗分 × 1.25 取整）。SDS 53 分以上提示抑郁倾向，SAS 50 分以上提示焦虑倾向，且 SAS 对心慌、手抖、胃部不适等躯体症状尤为敏感。</p>
 
-        <h3>3. 隐私与数据安全</h3>
-        <p>本页面为纯前端静态应用，不连接任何外部后台。您的测评作答与历史记录仅存储在当前浏览器的 <code>localStorage</code> 中，您可随时在“历史记录”中一键清空。</p>
+        <h3>3. 深入看认知偏差或生理焦虑：选 BDI-II / BAI</h3>
+        <p>由 Aaron Beck 编制，广泛用于认知行为治疗（CBT）与心理咨询评估。BDI-II 侧重自我批评、无价值感等认知层面；BAI 侧重区分主观恐惧与躯体唤醒。</p>
+
+        <h3>4. 多维度综合筛查：选 DASS-21 或 SCL-90</h3>
+        <p><strong>DASS-21</strong>（21 题）一次给出抑郁、焦虑、压力三项独立评分，适合职场与学业压力人群；<strong>SCL-90</strong>（90 题）覆盖 10 个因子用于全面摸排，但普通人情绪波动时容易多项指标偏高，需理性看待并结合专业解读。</p>
+
+        <h3>5. 临床他评量表（HAMD / HAMA / MADRS）为什么不能自测？</h3>
+        <p>这三类属于医生面诊“金标准”他评工具，需要临床医生在交谈中观察您的表情、语速、动作迟滞或激越状态以及自知力后综合打分，自行勾选会导致结果失真。</p>
+
+        <h3>6. 数据隐私</h3>
+        <p>本工具为纯前端静态网页，所有作答、草稿与历史记录仅保存在您当前浏览器的 <code>localStorage</code> 中，不会向任何服务器发送个人数据。</p>
       </div>
       <div class="modal-footer">
-        <button type="button" class="primary-btn" data-close-modal="modal-info">我知道了</button>
+        <button type="button" class="primary-btn" data-close-modal="modal-info">关闭</button>
       </div>
     </div>
   </div>
@@ -387,6 +456,7 @@
   <!-- Toast notification -->
   <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
 
+  <script src="scales-data.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

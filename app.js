@@ -1,49 +1,40 @@
 (function () {
   "use strict";
 
-  // ==================== CLINICAL SCALE DEFINITIONS ====================
-  const FREQUENCY_OPTIONS = [
-    { value: 0, key: "1", label: "完全不会", sub: "过去两周几乎没有出现" },
-    { value: 1, key: "2", label: "好几天", sub: "大约 2–6 天出现过" },
-    { value: 2, key: "3", label: "超过一半的天数", sub: "大约 7–11 天出现过" },
-    { value: 3, key: "4", label: "几乎每天", sub: "几乎天天如此（12–14 天）" }
-  ];
+  const DATA = window.CLINICAL_SCALES;
+  const HISTORY_KEY = "mental_wellbeing_assessment_history_v2";
+  const LEGACY_HISTORY_KEY = "mental_wellbeing_phq9_gad7_history_v1";
+  const DRAFT_KEY = "mental_wellbeing_assessment_draft_v1";
 
-  const IMPACT_OPTIONS = [
-    { value: 0, label: "完全没有困难", sub: "日常工作、学习与社交基本不受影响" },
-    { value: 1, label: "有些困难", sub: "需要多花一点力气维持日常事务" },
-    { value: 2, label: "非常困难", sub: "明显影响了效率、家务或人际相处" },
-    { value: 3, label: "极其困难", sub: "已经很难正常维持工作或日常生活" }
+  const CATEGORY_META = [
+    {
+      id: "intl_brief",
+      title: "1. 国际临床首选简版（最推荐日常自查 / 首次测评）",
+      desc: "题量精简、计分直观，全球基层医疗与精神科最通用的首选筛查工具"
+    },
+    {
+      id: "cn_hospital",
+      title: "2. 国内医院心理科 / 体检中心最常见（Zung 氏标准分制）",
+      desc: "包含反向计分校验，总分乘以 1.25 换算为 25–100 标准分"
+    },
+    {
+      id: "cbt_authority",
+      title: "3. 心理学与认知治疗领域权威量表（Beck 系列）",
+      desc: "深入评估认知歪曲、自我批评与生理唤醒等维度，广泛用于心理咨询"
+    },
+    {
+      id: "multi_dim",
+      title: "4. 多维度综合筛查量表",
+      desc: "一次性覆盖多情绪维度或 10 大临床症状因子，适合综合摸排"
+    }
   ];
-
-  const PHQ9_QUESTIONS = [
-    { id: "phq1", scale: "PHQ-9", tag: "兴趣与动力", text: "做事时提不起劲或没有兴趣" },
-    { id: "phq2", scale: "PHQ-9", tag: "低落情绪", text: "感到心情低落、沮丧或绝望" },
-    { id: "phq3", scale: "PHQ-9", tag: "睡眠节律", text: "入睡困难、睡不安稳或睡眠过多" },
-    { id: "phq4", scale: "PHQ-9", tag: "精力与疲劳", text: "感觉疲倦或没有活力" },
-    { id: "phq5", scale: "PHQ-9", tag: "食欲变化", text: "食欲不振或吃太多" },
-    { id: "phq6", scale: "PHQ-9", tag: "自我评价", text: "觉得自己很糟——或觉得自己很失败，或让自己或家人失望" },
-    { id: "phq7", scale: "PHQ-9", tag: "注意力", text: "对事物专注有困难，例如阅读报纸或看电视时" },
-    { id: "phq8", scale: "PHQ-9", tag: "精神运动状态", text: "动作或说话速度缓慢到别人已经察觉？或正好相反——烦躁或坐立不安、动来动去的情况更胜于平常" },
-    { id: "phq9", scale: "PHQ-9", tag: "安全警示项", text: "有不如死掉或用某种方式伤害自己的念头" }
-  ];
-
-  const GAD7_QUESTIONS = [
-    { id: "gad1", scale: "GAD-7", tag: "紧张急切", text: "感觉紧张、焦虑或急切" },
-    { id: "gad2", scale: "GAD-7", tag: "担忧控制", text: "不能够停止或控制担忧" },
-    { id: "gad3", scale: "GAD-7", tag: "泛化担忧", text: "对各种各样的事情担忧过多" },
-    { id: "gad4", scale: "GAD-7", tag: "放松困难", text: "很难放松下来" },
-    { id: "gad5", scale: "GAD-7", tag: "坐立不安", text: "由于不安而无法静坐" },
-    { id: "gad6", scale: "GAD-7", tag: "易怒烦躁", text: "变得容易烦恼或急躁" },
-    { id: "gad7", scale: "GAD-7", tag: "恐惧预感", text: "感到似乎将有可怕的事情发生而害怕" }
-  ];
-
-  const STORAGE_KEY = "mental_wellbeing_phq9_gad7_history_v1";
 
   // ==================== STATE ====================
   const state = {
-    mode: "both", // 'both' | 'phq9' | 'gad7'
+    activeCategory: "all",
+    assessment: null,
     layout: "step", // 'step' | 'list'
+    listPage: 0,
     questions: [],
     answers: {},
     impact: null,
@@ -61,11 +52,20 @@
   };
 
   const els = {
-    modeCards: Array.from(document.querySelectorAll(".mode-card")),
-    btnStart: document.getElementById("btn-start"),
+    btnQuickPhqGad: document.getElementById("btn-quick-phq-gad"),
+    catTabs: Array.from(document.querySelectorAll(".cat-tab")),
+    selfRatingGroups: document.getElementById("self-rating-groups"),
+    clinicianGrid: document.getElementById("clinician-cards-grid"),
+    draftBanner: document.getElementById("draft-banner"),
+    draftBannerText: document.getElementById("draft-banner-text"),
+    btnResumeDraft: document.getElementById("btn-resume-draft"),
+    btnDiscardDraft: document.getElementById("btn-discard-draft"),
+
     btnBackHome: document.getElementById("btn-back-home"),
     btnResultHome: document.getElementById("btn-result-home"),
     btnRetake: document.getElementById("btn-retake"),
+    quizAssessmentName: document.getElementById("quiz-assessment-name"),
+    quizCautionBanner: document.getElementById("quiz-caution-banner"),
     btnLayoutStep: document.getElementById("btn-layout-step"),
     btnLayoutList: document.getElementById("btn-layout-list"),
 
@@ -76,15 +76,20 @@
     dotNav: document.getElementById("quiz-dot-nav"),
 
     stepContainer: document.getElementById("quiz-step-container"),
+    stepTimeframeText: document.getElementById("step-timeframe-text"),
     stepQIndex: document.getElementById("step-q-index"),
     stepQText: document.getElementById("quiz-section-title"),
     stepOptions: document.getElementById("step-options"),
+    stepKeyboardHint: document.getElementById("step-keyboard-hint"),
     btnPrevQ: document.getElementById("btn-prev-q"),
     btnNextQ: document.getElementById("btn-next-q"),
 
     listContainer: document.getElementById("quiz-list-container"),
+    listTimeframeText: document.getElementById("list-timeframe-text"),
+    listPaginationBar: document.getElementById("list-pagination-bar"),
     listBody: document.getElementById("list-questions-body"),
     listStatus: document.getElementById("list-completion-status"),
+    btnListNextPage: document.getElementById("btn-list-next-page"),
     btnSubmitList: document.getElementById("btn-submit-list"),
 
     impactContainer: document.getElementById("quiz-impact-container"),
@@ -92,11 +97,16 @@
     btnImpactBack: document.getElementById("btn-impact-back"),
     btnFinish: document.getElementById("btn-finish-assessment"),
 
+    reportEyebrow: document.getElementById("report-eyebrow"),
+    resultHeading: document.getElementById("result-heading"),
     reportMetaTime: document.getElementById("report-meta-time"),
     crisisBanner: document.getElementById("crisis-banner"),
     crisisTitle: document.getElementById("crisis-title"),
     crisisDesc: document.getElementById("crisis-desc"),
     scoreCardsGrid: document.getElementById("score-cards-grid"),
+    reportExtraNote: document.getElementById("report-extra-note"),
+    breakdownTitle: document.getElementById("breakdown-title"),
+    breakdownSub: document.getElementById("breakdown-sub"),
     symptomBreakdown: document.getElementById("symptom-breakdown"),
     impactSummaryLine: document.getElementById("impact-summary-line"),
     careSuggestions: document.getElementById("care-suggestions"),
@@ -108,13 +118,16 @@
     btnOpenInfo: document.getElementById("btn-open-info"),
     historyCount: document.getElementById("history-count"),
     modalHistory: document.getElementById("modal-history"),
+    modalClinician: document.getElementById("modal-clinician"),
+    clinicianModalTitle: document.getElementById("clinician-modal-title"),
+    clinicianModalBody: document.getElementById("clinician-modal-body"),
     modalInfo: document.getElementById("modal-info"),
     historyBody: document.getElementById("history-modal-body"),
     btnClearHistory: document.getElementById("btn-clear-history"),
     toast: document.getElementById("toast")
   };
 
-  // ==================== HELPERS ====================
+  // ==================== UTILITIES ====================
   function showView(name) {
     Object.keys(views).forEach((key) => {
       const active = key === name;
@@ -131,7 +144,7 @@
     clearTimeout(toastTimer);
     toastTimer = setTimeout(() => {
       els.toast.hidden = true;
-    }, 2400);
+    }, 2600);
   }
 
   function formatDateTime(iso) {
@@ -140,32 +153,118 @@
     return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
   }
 
+  function getAssessmentById(id) {
+    return DATA.SELF_RATING_ASSESSMENTS.find((a) => a.id === id) || DATA.SELF_RATING_ASSESSMENTS[0];
+  }
+
+  function getQuestionsForAssessment(assessment) {
+    const map = {
+      "PHQ-9": DATA.PHQ9_QUESTIONS,
+      "GAD-7": DATA.GAD7_QUESTIONS,
+      "SDS": DATA.SDS_QUESTIONS,
+      "SAS": DATA.SAS_QUESTIONS,
+      "BDI-II": DATA.BDI2_QUESTIONS,
+      "BAI": DATA.BAI_QUESTIONS,
+      "DASS-21": DATA.DASS21_QUESTIONS,
+      "SCL-90": DATA.SCL90_QUESTIONS
+    };
+    return assessment.scales.flatMap((scaleName) => map[scaleName] || []);
+  }
+
+  function getOptionsForQuestion(q) {
+    if (q.options) return q.options;
+    if (q.scale === "PHQ-9" || q.scale === "GAD-7") return DATA.OPTION_SETS.phqGad;
+    if (q.scale === "SDS" || q.scale === "SAS") return DATA.OPTION_SETS.zung;
+    if (q.scale === "BAI") return DATA.OPTION_SETS.bai;
+    if (q.scale === "DASS-21") return DATA.OPTION_SETS.dass;
+    if (q.scale === "SCL-90") return DATA.OPTION_SETS.scl90;
+    return DATA.OPTION_SETS.phqGad;
+  }
+
+  // ==================== STORAGE (HISTORY & DRAFT) ====================
   function getHistory() {
     try {
-      const raw = localStorage.getItem(STORAGE_KEY);
-      if (!raw) return [];
-      const parsed = JSON.parse(raw);
-      return Array.isArray(parsed) ? parsed : [];
+      const currentRaw = localStorage.getItem(HISTORY_KEY);
+      const current = currentRaw ? JSON.parse(currentRaw) : [];
+      if (Array.isArray(current) && current.length > 0) return current;
+
+      // Migrate v1 PHQ-9/GAD-7 records if present
+      const legacyRaw = localStorage.getItem(LEGACY_HISTORY_KEY);
+      if (legacyRaw) {
+        const legacy = JSON.parse(legacyRaw);
+        if (Array.isArray(legacy) && legacy.length > 0) {
+          const migrated = legacy.map((item) => {
+            const assessmentId = item.mode === "phq9" ? "phq9" : item.mode === "gad7" ? "gad7" : "phq_gad";
+            const cards = [];
+            if (item.phqScore !== null && item.phqClass) {
+              cards.push({
+                label: "PHQ-9 · 患者健康问卷",
+                title: "抑郁症状评估",
+                score: item.phqScore,
+                maxScore: 27,
+                classification: item.phqClass,
+                segments: [
+                  { flex: 5, label: "0-4 正常" },
+                  { flex: 5, label: "5-9 轻度" },
+                  { flex: 5, label: "10-14 中度" },
+                  { flex: 5, label: "15-19 中重" },
+                  { flex: 8, label: "20-27 重度" }
+                ]
+              });
+            }
+            if (item.gadScore !== null && item.gadClass) {
+              cards.push({
+                label: "GAD-7 · 广泛性焦虑量表",
+                title: "焦虑症状评估",
+                score: item.gadScore,
+                maxScore: 21,
+                classification: item.gadClass,
+                segments: [
+                  { flex: 5, label: "0-4 正常" },
+                  { flex: 5, label: "5-9 轻度" },
+                  { flex: 5, label: "10-14 中度" },
+                  { flex: 7, label: "15-21 重度" }
+                ]
+              });
+            }
+            return {
+              id: item.id,
+              createdAt: item.createdAt,
+              assessmentId,
+              assessmentName: getAssessmentById(assessmentId).name,
+              answers: item.answers || {},
+              impact: item.impact ?? null,
+              cards,
+              safetyTriggered: (item.phq9ItemVal ?? 0) >= 1,
+              highSeverity: (item.phqScore ?? 0) >= 15 || (item.gadScore ?? 0) >= 15,
+              summaryChips: cards.map((c) => `${c.label.split(" ")[0]}: ${c.score}分 · ${c.classification.level}`)
+            };
+          });
+          localStorage.setItem(HISTORY_KEY, JSON.stringify(migrated));
+          return migrated;
+        }
+      }
+      return [];
     } catch {
       return [];
     }
   }
 
-  function saveHistoryItem(record) {
+  function saveHistoryRecord(report) {
     try {
       const list = getHistory();
-      list.unshift(record);
-      const trimmed = list.slice(0, 30);
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(trimmed));
+      list.unshift(report);
+      localStorage.setItem(HISTORY_KEY, JSON.stringify(list.slice(0, 40)));
       updateHistoryBadge();
     } catch {
-      // Ignore storage quota / privacy mode errors gracefully
+      // Ignore storage failures
     }
   }
 
   function clearHistory() {
     try {
-      localStorage.removeItem(STORAGE_KEY);
+      localStorage.removeItem(HISTORY_KEY);
+      localStorage.removeItem(LEGACY_HISTORY_KEY);
     } catch {
       // Ignore
     }
@@ -180,108 +279,267 @@
     els.historyCount.hidden = count === 0;
   }
 
-  // ==================== SCORING & INTERPRETATION ====================
+  function saveDraft() {
+    if (!state.assessment) return;
+    try {
+      const answered = getAnsweredCount();
+      if (answered === 0) return;
+      localStorage.setItem(
+        DRAFT_KEY,
+        JSON.stringify({
+          assessmentId: state.assessment.id,
+          answers: state.answers,
+          currentIndex: state.currentIndex,
+          updatedAt: new Date().toISOString()
+        })
+      );
+    } catch {
+      // Ignore
+    }
+  }
+
+  function clearDraft() {
+    try {
+      localStorage.removeItem(DRAFT_KEY);
+    } catch {
+      // Ignore
+    }
+    refreshDraftBanner();
+  }
+
+  function getDraft() {
+    try {
+      const raw = localStorage.getItem(DRAFT_KEY);
+      if (!raw) return null;
+      const parsed = JSON.parse(raw);
+      return parsed && parsed.assessmentId ? parsed : null;
+    } catch {
+      return null;
+    }
+  }
+
+  function refreshDraftBanner() {
+    const draft = getDraft();
+    if (!draft) {
+      els.draftBanner.hidden = true;
+      return;
+    }
+    const assessment = getAssessmentById(draft.assessmentId);
+    const total = getQuestionsForAssessment(assessment).length;
+    const count = Object.keys(draft.answers || {}).length;
+    if (count === 0) {
+      els.draftBanner.hidden = true;
+      return;
+    }
+    els.draftBannerText.textContent = `《${assessment.name}》（已完成 ${count} / ${total} 题，更新于 ${formatDateTime(draft.updatedAt)}）`;
+    els.draftBanner.hidden = false;
+  }
+
+  // ==================== DIRECTORY & CLINICIAN RENDERING ====================
+  function renderDirectory() {
+    const groups = CATEGORY_META.filter((cat) => state.activeCategory === "all" || state.activeCategory === cat.id);
+
+    els.selfRatingGroups.innerHTML = groups
+      .map((cat) => {
+        const items = DATA.SELF_RATING_ASSESSMENTS.filter((a) => a.category === cat.id);
+        const cardsHtml = items
+          .map((item) => {
+            const featuredClass = item.recommended ? "featured" : "";
+            const badgeClass = item.recommended ? "featured" : "";
+            const btnClass = item.recommended ? "primary-btn" : "secondary-btn";
+            const cautionHtml = item.caution ? `<div class="scale-caution-inline">${item.caution}</div>` : "";
+            return `
+              <article class="scale-dir-card ${featuredClass}">
+                <div>
+                  <div class="scale-card-meta">
+                    <span class="scale-badge-pill ${badgeClass}">${item.badge}</span>
+                    <span class="scale-duration">${item.duration}</span>
+                  </div>
+                  <h4 class="scale-dir-name">${item.name}</h4>
+                  <p class="scale-dir-desc">${item.summary}</p>
+                  ${cautionHtml}
+                </div>
+                <div class="scale-card-actions">
+                  <button type="button" class="${btnClass}" data-start-id="${item.id}">
+                    <span>开始自测</span>
+                    <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                      <path d="M4.5 10H15.5M11 5.5L15.5 10L11 14.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+                    </svg>
+                  </button>
+                </div>
+              </article>
+            `;
+          })
+          .join("");
+
+        return `
+          <div class="scale-group">
+            <div class="scale-group-head">
+              <h3>${cat.title}</h3>
+              <p>${cat.desc}</p>
+            </div>
+            <div class="scale-cards-grid">${cardsHtml}</div>
+          </div>
+        `;
+      })
+      .join("");
+
+    els.selfRatingGroups.querySelectorAll("[data-start-id]").forEach((btn) => {
+      btn.addEventListener("click", () => startAssessment(btn.dataset.startId));
+    });
+  }
+
+  function renderClinicianDirectory() {
+    els.clinicianGrid.innerHTML = DATA.CLINICIAN_SCALES.map((item) => {
+      return `
+        <article class="clinician-card">
+          <div>
+            <span class="clinician-pill">${item.badge}</span>
+            <h3>${item.name}</h3>
+            <div class="clinician-ver">${item.versions}</div>
+            <p>${item.purpose}</p>
+          </div>
+          <div>
+            <button type="button" class="secondary-btn" data-clinician-id="${item.id}">查看面诊评估维度</button>
+          </div>
+        </article>
+      `;
+    }).join("");
+
+    els.clinicianGrid.querySelectorAll("[data-clinician-id]").forEach((btn) => {
+      btn.addEventListener("click", () => openClinicianModal(btn.dataset.clinicianId));
+    });
+  }
+
+  function openClinicianModal(id) {
+    const item = DATA.CLINICIAN_SCALES.find((c) => c.id === id);
+    if (!item) return;
+
+    els.clinicianModalTitle.textContent = `${item.name}（临床他评参考）`;
+    els.clinicianModalBody.innerHTML = `
+      <div class="clinician-notice-box">
+        <strong>为什么不用于个人自测？</strong><br/>
+        ${item.whyNotSelfTest}
+      </div>
+      <div class="info-prose">
+        <h3>适用场景与版本</h3>
+        <p>${item.versions} — ${item.purpose}</p>
+        <h3>临床参考分界</h3>
+        <p>${item.scoringGuide}</p>
+        <h3>医生面诊评估的主要条目与维度</h3>
+      </div>
+      <ol class="clinician-dim-list">
+        ${item.dimensions.map((d) => `<li>${d}</li>`).join("")}
+      </ol>
+    `;
+    openModal(els.modalClinician);
+  }
+
+  // ==================== SCORING CLASSIFIERS ====================
   function classifyPhq9(score) {
-    if (score <= 4) {
-      return {
-        level: "正常范围（无抑郁症状）",
-        css: "sev-none",
-        color: "#2f7a5b",
-        segIndex: 0,
-        desc: "您过去两周的整体情绪较为平稳，未见明显的抑郁困扰信号。继续保持规律作息与日常自我照顾即可。"
-      };
-    }
-    if (score <= 9) {
-      return {
-        level: "轻度抑郁情绪",
-        css: "sev-mild",
-        color: "#b37d1e",
-        segIndex: 1,
-        desc: "近期可能存在一定程度的情绪低落、疲惫或兴致减退，属于轻度心理负荷。通常可通过作息调整、倾诉与减压逐步缓解。"
-      };
-    }
-    if (score <= 14) {
-      return {
-        level: "中度抑郁症状",
-        css: "sev-mod",
-        color: "#c96429",
-        segIndex: 2,
-        desc: "抑郁相关感受已在过去两周较为频繁地出现，可能正在消耗您的日常精力。建议认真关注自己的情绪需要，并考虑预约心理咨询或专业评估。"
-      };
-    }
-    if (score <= 19) {
-      return {
-        level: "中重度抑郁症状",
-        css: "sev-modsev",
-        color: "#b94238",
-        segIndex: 3,
-        desc: "得分提示目前情绪负担较重，很可能已对工作、学习或生活节律造成明显影响。强烈建议尽快联系精神心理科医生或临床心理师获取专业支持。"
-      };
-    }
-    return {
-      level: "重度抑郁症状",
-      css: "sev-sev",
-      color: "#932732",
-      segIndex: 4,
-      desc: "您近期承受着非常沉重的情绪痛苦。请不要独自硬扛，建议尽快前往专业医疗机构心理科/精神科就诊，或联系身边信任的亲友陪伴支持。"
-    };
+    if (score <= 4) return { level: "正常范围", css: "sev-none", color: "#2f7a5b", segIndex: 0, desc: "过去两周情绪整体平稳，未见明显抑郁困扰。" };
+    if (score <= 9) return { level: "轻度抑郁情绪", css: "sev-mild", color: "#b37d1e", segIndex: 1, desc: "近期可能有些情绪低落或疲惫，建议先从作息调整与情绪倾诉入手。" };
+    if (score <= 14) return { level: "中度抑郁症状", css: "sev-mod", color: "#c96429", segIndex: 2, desc: "症状已较频繁出现，建议关注自我需求并考虑专业心理咨询评估。" };
+    if (score <= 19) return { level: "中重度抑郁症状", css: "sev-modsev", color: "#b94238", segIndex: 3, desc: "目前情绪负担较重，建议尽快前往心理科或精神科寻求专业支持。" };
+    return { level: "重度抑郁症状", css: "sev-sev", color: "#932732", segIndex: 4, desc: "您近期承受着沉重的情绪痛苦，请不要独自硬扛，建议尽早就医评估。" };
   }
 
   function classifyGad7(score) {
-    if (score <= 4) {
-      return {
-        level: "正常范围（无焦虑症状）",
-        css: "sev-none",
-        color: "#2f7a5b",
-        segIndex: 0,
-        desc: "过去两周您的焦虑与紧张水平处于正常波动范围内，能够较好地放松与应对日常压力。"
-      };
-    }
-    if (score <= 9) {
-      return {
-        level: "轻度焦虑情绪",
-        css: "sev-mild",
-        color: "#b37d1e",
-        segIndex: 1,
-        desc: "近期可能感到思虑偏多、偶尔紧绷或不太容易放松。适当减少信息过载、规律运动与呼吸练习通常会有帮助。"
-      };
-    }
-    if (score <= 14) {
-      return {
-        level: "中度焦虑症状",
-        css: "sev-mod",
-        color: "#c96429",
-        segIndex: 2,
-        desc: "过度担忧或紧张状态已经持续了一段时间，可能伴随着坐立不安或易烦躁。建议主动寻求心理咨询师或医生的专业指导。"
-      };
-    }
+    if (score <= 4) return { level: "正常范围", css: "sev-none", color: "#2f7a5b", segIndex: 0, desc: "过去两周焦虑水平处于正常范围，能够较好地放松应对。" };
+    if (score <= 9) return { level: "轻度焦虑情绪", css: "sev-mild", color: "#b37d1e", segIndex: 1, desc: "可能感到思虑偏多或偶尔紧绷，呼吸放松与规律运动通常有所帮助。" };
+    if (score <= 14) return { level: "中度焦虑症状", css: "sev-mod", color: "#c96429", segIndex: 2, desc: "过度担忧或紧张已持续较久，建议考虑寻求心理咨询师或医生指导。" };
+    return { level: "重度焦虑症状", css: "sev-sev", color: "#932732", segIndex: 3, desc: "强烈的紧张与恐慌感正严重消耗精力，建议尽早到医院心理科评估。" };
+  }
+
+  function classifySds(stdScore) {
+    if (stdScore < 53) return { level: "正常范围", css: "sev-none", color: "#2f7a5b", segIndex: 0, desc: "标准分低于 53 分临界值，属于正常情绪波动范围。" };
+    if (stdScore <= 62) return { level: "轻度抑郁倾向", css: "sev-mild", color: "#b37d1e", segIndex: 1, desc: "标准分在 53–62 分之间，提示存在轻度抑郁倾向，建议注意减压与规律作息。" };
+    if (stdScore <= 72) return { level: "中度抑郁倾向", css: "sev-mod", color: "#c96429", segIndex: 2, desc: "标准分在 63–72 分之间，提示中度抑郁症状，建议预约专业心理咨询或门诊评估。" };
+    return { level: "重度抑郁倾向", css: "sev-sev", color: "#932732", segIndex: 3, desc: "标准分在 73 分及以上，提示较严重的抑郁负荷，建议尽快就医获得规范支持。" };
+  }
+
+  function classifySas(stdScore) {
+    if (stdScore < 50) return { level: "正常范围", css: "sev-none", color: "#2f7a5b", segIndex: 0, desc: "标准分低于 50 分临界值，未见明显焦虑倾向。" };
+    if (stdScore <= 59) return { level: "轻度焦虑倾向", css: "sev-mild", color: "#b37d1e", segIndex: 1, desc: "标准分在 50–59 分之间，近期可能伴有轻微紧张或躯体不适，建议适当放松。" };
+    if (stdScore <= 69) return { level: "中度焦虑倾向", css: "sev-mod", color: "#c96429", segIndex: 2, desc: "标准分在 60–69 分之间，焦虑情绪与躯体唤醒已较明显，建议寻求专业咨询。" };
+    return { level: "重度焦虑倾向", css: "sev-sev", color: "#932732", segIndex: 3, desc: "标准分在 70 分及以上，提示重度焦虑症状，建议尽早前往医院心理科就诊。" };
+  }
+
+  function classifyBdi2(score) {
+    if (score <= 13) return { level: "无 / 极轻度抑郁", css: "sev-none", color: "#2f7a5b", segIndex: 0, desc: "总分在 0–13 分范围内，抑郁认知与情绪水平处于正常或极轻度状态。" };
+    if (score <= 19) return { level: "轻度抑郁", css: "sev-mild", color: "#b37d1e", segIndex: 1, desc: "总分在 14–19 分之间，提示轻度抑郁状态，可关注自我批评与情绪调节。" };
+    if (score <= 28) return { level: "中度抑郁", css: "sev-mod", color: "#c96429", segIndex: 2, desc: "总分在 20–28 分之间，抑郁感受及负性认知较为明显，建议寻求心理咨询支持。" };
+    return { level: "重度抑郁", css: "sev-sev", color: "#932732", segIndex: 3, desc: "总分在 29 分及以上，提示重度抑郁负荷，强烈建议尽快联系专业医生评估。" };
+  }
+
+  function classifyBai(score) {
+    if (score <= 7) return { level: "无 / 极轻度焦虑", css: "sev-none", color: "#2f7a5b", segIndex: 0, desc: "总分在 0–7 分之间，生理唤醒与主观恐惧感处于正常范围。" };
+    if (score <= 15) return { level: "轻度焦虑", css: "sev-mild", color: "#b37d1e", segIndex: 1, desc: "总分在 8–15 分之间，存在轻度焦虑反应，可结合呼吸放松减少躯体紧绷。" };
+    if (score <= 25) return { level: "中度焦虑", css: "sev-mod", color: "#c96429", segIndex: 2, desc: "总分在 16–25 分之间，焦虑与躯体不适较为突出，建议考虑心理专业支持。" };
+    return { level: "重度焦虑", css: "sev-sev", color: "#932732", segIndex: 3, desc: "总分在 26 分及以上，焦虑发作或生理不适感较强，建议尽早就医排查与干预。" };
+  }
+
+  function classifyDassSubscale(type, score) {
+    const tables = {
+      D: [
+        [9, "正常范围", "sev-none", "#2f7a5b", 0],
+        [13, "轻度抑郁", "sev-mild", "#b37d1e", 1],
+        [20, "中度抑郁", "sev-mod", "#c96429", 2],
+        [27, "重度抑郁", "sev-modsev", "#b94238", 3],
+        [42, "极重度抑郁", "sev-sev", "#932732", 4]
+      ],
+      A: [
+        [7, "正常范围", "sev-none", "#2f7a5b", 0],
+        [9, "轻度焦虑", "sev-mild", "#b37d1e", 1],
+        [14, "中度焦虑", "sev-mod", "#c96429", 2],
+        [19, "重度焦虑", "sev-modsev", "#b94238", 3],
+        [42, "极重度焦虑", "sev-sev", "#932732", 4]
+      ],
+      S: [
+        [14, "正常范围", "sev-none", "#2f7a5b", 0],
+        [18, "轻度压力", "sev-mild", "#b37d1e", 1],
+        [25, "中度压力", "sev-mod", "#c96429", 2],
+        [33, "重度压力", "sev-modsev", "#b94238", 3],
+        [42, "极重度压力", "sev-sev", "#932732", 4]
+      ]
+    };
+    const row = tables[type].find(([max]) => score <= max) || tables[type][4];
     return {
-      level: "重度焦虑症状",
-      css: "sev-sev",
-      color: "#932732",
-      segIndex: 3,
-      desc: "强烈的紧张、控制不住的担忧或恐惧感可能正严重消耗您的身心。建议尽早前往医院心理科/精神科进行规范评估与干预。"
+      level: row[1],
+      css: row[2],
+      color: row[3],
+      segIndex: row[4],
+      desc: `该维度折算分为 ${score} / 42 分，属于「${row[1]}」区间。`
     };
   }
 
-  function buildQuestionsForMode(mode) {
-    if (mode === "phq9") return [...PHQ9_QUESTIONS];
-    if (mode === "gad7") return [...GAD7_QUESTIONS];
-    return [...PHQ9_QUESTIONS, ...GAD7_QUESTIONS];
-  }
-
-  // ==================== QUIZ FLOW ====================
-  function startAssessment() {
+  // ==================== QUIZ ENGINE ====================
+  function startAssessment(assessmentId, restoredDraft = null) {
     clearTimeout(state.autoAdvanceTimer);
-    state.questions = buildQuestionsForMode(state.mode);
-    state.answers = {};
+    const assessment = getAssessmentById(assessmentId);
+    state.assessment = assessment;
+    state.questions = getQuestionsForAssessment(assessment);
+    state.answers = restoredDraft ? { ...restoredDraft.answers } : {};
     state.impact = null;
-    state.currentIndex = 0;
+    state.currentIndex = restoredDraft ? Math.min(restoredDraft.currentIndex || 0, state.questions.length - 1) : 0;
     state.inImpactStep = false;
-    state.layout = "step";
+    state.listPage = 0;
 
-    els.btnLayoutStep.classList.add("active");
-    els.btnLayoutList.classList.remove("active");
+    // For 90-item SCL-90, default to paginated list or step cleanly; keep user's choice clear
+    state.layout = assessment.id === "scl90" ? "list" : "step";
+    els.btnLayoutStep.classList.toggle("active", state.layout === "step");
+    els.btnLayoutList.classList.toggle("active", state.layout === "list");
+
+    els.quizAssessmentName.textContent = assessment.name;
+    els.stepTimeframeText.textContent = assessment.timeframe;
+    els.listTimeframeText.textContent = assessment.timeframe;
+
+    if (assessment.caution) {
+      els.quizCautionBanner.textContent = assessment.caution;
+      els.quizCautionBanner.hidden = false;
+    } else {
+      els.quizCautionBanner.hidden = true;
+    }
 
     renderQuizUI();
     showView("quiz");
@@ -294,31 +552,27 @@
   function renderProgress() {
     const total = state.questions.length;
     const answered = getAnsweredCount();
-    const pct = state.inImpactStep
-      ? 100
-      : Math.round(((state.currentIndex + (state.answers[state.questions[state.currentIndex]?.id] !== undefined ? 1 : 0)) / total) * 100);
+    const pct = state.inImpactStep ? 100 : Math.round((answered / total) * 100);
 
     els.progressBar.setAttribute("aria-valuenow", String(pct));
-    els.progressFill.style.width = `${Math.min(100, Math.max(4, pct))}%`;
+    els.progressFill.style.width = `${Math.min(100, Math.max(3, pct))}%`;
 
     if (state.inImpactStep) {
       els.scaleBadge.textContent = "补充评估";
       els.scaleBadge.className = "scale-badge impact";
       els.progressText.textContent = `已完成全部 ${total} 题 · 最后一步`;
     } else if (state.layout === "list") {
-      const modeLabel =
-        state.mode === "both" ? "PHQ-9 + GAD-7 联合自测" : state.mode === "phq9" ? "PHQ-9 抑郁筛查" : "GAD-7 焦虑筛查";
-      els.scaleBadge.textContent = modeLabel;
-      els.scaleBadge.className = `scale-badge ${state.mode === "gad7" ? "gad" : ""}`;
+      els.scaleBadge.textContent = state.assessment.shortName;
+      els.scaleBadge.className = "scale-badge";
       els.progressText.textContent = `已作答 ${answered} / ${total} 题`;
     } else {
       const q = state.questions[state.currentIndex];
-      els.scaleBadge.textContent = q.scale === "PHQ-9" ? "PHQ-9 · 抑郁筛查" : "GAD-7 · 焦虑筛查";
-      els.scaleBadge.className = `scale-badge ${q.scale === "GAD-7" ? "gad" : ""}`;
+      els.scaleBadge.textContent = q.scale;
+      els.scaleBadge.className = `scale-badge ${q.scale === "GAD-7" || q.scale === "SAS" || q.scale === "BAI" ? "gad" : ""}`;
       els.progressText.textContent = `第 ${state.currentIndex + 1} 题 / 共 ${total} 题（已答 ${answered} 题）`;
     }
 
-    // Dot navigation
+    // Dot navigation in step mode
     els.dotNav.innerHTML = "";
     if (!state.inImpactStep && state.layout === "step") {
       els.dotNav.hidden = false;
@@ -369,12 +623,14 @@
     const q = state.questions[state.currentIndex];
     const total = state.questions.length;
     const currentVal = state.answers[q.id];
+    const options = getOptionsForQuestion(q);
 
     els.stepQIndex.textContent = `${q.scale} · 题目 ${String(state.currentIndex + 1).padStart(2, "0")}`;
     els.stepQText.textContent = q.text;
+    els.stepKeyboardHint.textContent = `提示：按键盘 1–${options.length} 可快速作答`;
 
     els.stepOptions.innerHTML = "";
-    FREQUENCY_OPTIONS.forEach((opt) => {
+    options.forEach((opt) => {
       const btn = document.createElement("button");
       btn.type = "button";
       btn.className = `option-btn${currentVal === opt.value ? " selected" : ""}`;
@@ -385,7 +641,7 @@
           <span class="option-key">${opt.key}</span>
           <div>
             <div class="option-label">${opt.label}</div>
-            <div class="option-sub">${opt.sub}</div>
+            ${opt.sub ? `<div class="option-sub">${opt.sub}</div>` : ""}
           </div>
         </div>
         <span class="option-score">${opt.value} 分</span>
@@ -396,70 +652,111 @@
 
     els.btnPrevQ.disabled = state.currentIndex === 0;
     const isLast = state.currentIndex === total - 1;
-    els.btnNextQ.querySelector("span").textContent = isLast ? "下一步：完成自测" : "下一题";
+    els.btnNextQ.querySelector("span").textContent = isLast ? (state.assessment.includesImpact ? "下一步" : "查看评估报告") : "下一题";
     els.btnNextQ.disabled = currentVal === undefined;
+  }
+
+  function finishOrImpactStep() {
+    if (state.assessment.includesImpact) {
+      state.inImpactStep = true;
+      renderQuizUI();
+    } else {
+      submitCompletedAssessment();
+    }
   }
 
   function selectStepOption(qId, value) {
     clearTimeout(state.autoAdvanceTimer);
     state.answers[qId] = value;
+    saveDraft();
     renderQuizUI();
 
     const isLast = state.currentIndex === state.questions.length - 1;
     state.autoAdvanceTimer = setTimeout(() => {
       if (isLast) {
-        if (getAnsweredCount() === state.questions.length) {
-          state.inImpactStep = true;
-          renderQuizUI();
+        const firstMissing = state.questions.findIndex((item) => state.answers[item.id] === undefined);
+        if (firstMissing === -1) {
+          finishOrImpactStep();
         } else {
-          const firstMissing = state.questions.findIndex((item) => state.answers[item.id] === undefined);
-          if (firstMissing !== -1) {
-            state.currentIndex = firstMissing;
-            renderQuizUI();
-            showToast("已跳转至尚未作答的题目");
-          }
+          state.currentIndex = firstMissing;
+          renderQuizUI();
+          showToast(`已跳转至尚未作答的第 ${firstMissing + 1} 题`);
         }
       } else {
         state.currentIndex += 1;
         renderQuizUI();
       }
-    }, 240);
+    }, 220);
   }
 
   function renderListView() {
+    const pageSize = state.questions.length > 45 ? 15 : state.questions.length;
+    const totalPages = Math.ceil(state.questions.length / pageSize);
+    state.listPage = Math.min(state.listPage, totalPages - 1);
+
+    if (totalPages > 1) {
+      els.listPaginationBar.hidden = false;
+      els.listPaginationBar.innerHTML = Array.from({ length: totalPages }, (_, pIdx) => {
+        const start = pIdx * pageSize;
+        const end = Math.min(state.questions.length, start + pageSize);
+        const slice = state.questions.slice(start, end);
+        const done = slice.every((q) => state.answers[q.id] !== undefined);
+        const active = pIdx === state.listPage;
+        return `<button type="button" class="page-pill ${done ? "done" : ""} ${active ? "active" : ""}" data-page="${pIdx}">第 ${start + 1}–${end} 题</button>`;
+      }).join("");
+
+      els.listPaginationBar.querySelectorAll("[data-page]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          state.listPage = Number(btn.dataset.page);
+          renderListView();
+          window.scrollTo({ top: 0, behavior: "smooth" });
+        });
+      });
+
+      els.btnListNextPage.hidden = state.listPage >= totalPages - 1;
+    } else {
+      els.listPaginationBar.hidden = true;
+      els.btnListNextPage.hidden = true;
+    }
+
+    const startIdx = state.listPage * pageSize;
+    const endIdx = Math.min(state.questions.length, startIdx + pageSize);
+    const pageQuestions = state.questions.slice(startIdx, endIdx);
+
     els.listBody.innerHTML = "";
     let lastScale = null;
 
-    state.questions.forEach((q, idx) => {
+    pageQuestions.forEach((q, localIdx) => {
+      const globalIdx = startIdx + localIdx;
       if (q.scale !== lastScale) {
         lastScale = q.scale;
         const groupHeader = document.createElement("div");
         groupHeader.className = "list-group-header";
-        groupHeader.innerHTML =
-          q.scale === "PHQ-9"
-            ? `<h3>PHQ-9 · 抑郁症状自评</h3><span>共 9 题（0–27 分）</span>`
-            : `<h3>GAD-7 · 广泛性焦虑自评</h3><span>共 7 题（0–21 分）</span>`;
+        groupHeader.innerHTML = `<h3>${q.scale} 作答区</h3><span>共 ${state.questions.filter((item) => item.scale === q.scale).length} 题</span>`;
         els.listBody.appendChild(groupHeader);
       }
 
+      const options = getOptionsForQuestion(q);
       const card = document.createElement("div");
       card.className = "list-question-card";
       card.dataset.qid = q.id;
 
       const title = document.createElement("p");
       title.className = "list-q-title";
-      title.innerHTML = `<span class="list-q-num">${String(idx + 1).padStart(2, "0")}.</span>${q.text}`;
+      title.innerHTML = `<span class="list-q-num">${String(globalIdx + 1).padStart(2, "0")}.</span>${q.text}`;
       card.appendChild(title);
 
       const grid = document.createElement("div");
-      grid.className = "list-options-grid";
-      FREQUENCY_OPTIONS.forEach((opt) => {
+      const colsClass = options.length === 5 ? "cols-5" : q.scale === "BDI-II" ? "cols-2" : "";
+      grid.className = `list-options-grid ${colsClass}`;
+      options.forEach((opt) => {
         const pill = document.createElement("button");
         pill.type = "button";
         pill.className = `list-opt-pill${state.answers[q.id] === opt.value ? " selected" : ""}`;
-        pill.textContent = `${opt.label} (${opt.value})`;
+        pill.textContent = q.scale === "BDI-II" ? `${opt.label} (${opt.value})` : `${opt.label} (${opt.value})`;
         pill.addEventListener("click", () => {
           state.answers[q.id] = opt.value;
+          saveDraft();
           card.classList.remove("unanswered-highlight");
           renderListView();
           renderProgress();
@@ -474,7 +771,7 @@
     const answered = getAnsweredCount();
     const total = state.questions.length;
     if (answered === total) {
-      els.listStatus.textContent = `全部 ${total} 题已作答，可继续查看报告`;
+      els.listStatus.textContent = `全部 ${total} 题已作答，可点击生成报告`;
       els.listStatus.style.color = "var(--accent)";
     } else {
       els.listStatus.textContent = `已完成 ${answered} / ${total} 题，还剩 ${total - answered} 题`;
@@ -484,13 +781,13 @@
 
   function renderImpactStep() {
     els.impactOptions.innerHTML = "";
-    IMPACT_OPTIONS.forEach((opt) => {
+    DATA.OPTION_SETS.impact.forEach((opt) => {
       const btn = document.createElement("button");
       btn.type = "button";
       btn.className = `option-btn${state.impact === opt.value ? " selected" : ""}`;
       btn.innerHTML = `
         <div class="option-left">
-          <span class="option-key">${opt.value + 1}</span>
+          <span class="option-key">${opt.key}</span>
           <div>
             <div class="option-label">${opt.label}</div>
             <div class="option-sub">${opt.sub}</div>
@@ -505,44 +802,274 @@
     });
   }
 
-  // ==================== RESULT CALCULATION & RENDERING ====================
-  function computeReport() {
-    const hasPhq = state.mode === "both" || state.mode === "phq9";
-    const hasGad = state.mode === "both" || state.mode === "gad7";
-
-    let phqScore = null;
-    let phqClass = null;
-    let phq9ItemVal = 0;
-
-    if (hasPhq) {
-      phqScore = PHQ9_QUESTIONS.reduce((sum, q) => sum + (state.answers[q.id] ?? 0), 0);
-      phqClass = classifyPhq9(phqScore);
-      phq9ItemVal = state.answers["phq9"] ?? 0;
-    }
-
-    let gadScore = null;
-    let gadClass = null;
-    if (hasGad) {
-      gadScore = GAD7_QUESTIONS.reduce((sum, q) => sum + (state.answers[q.id] ?? 0), 0);
-      gadClass = classifyGad7(gadScore);
-    }
-
-    const report = {
-      id: `rep_${Date.now()}`,
-      createdAt: new Date().toISOString(),
-      mode: state.mode,
-      impact: state.impact,
-      answers: { ...state.answers },
-      phqScore,
-      phqClass,
-      phq9ItemVal,
-      gadScore,
-      gadClass
-    };
-
-    return report;
+  // ==================== REPORT COMPUTATION ====================
+  function zungScore(questions, answers) {
+    let raw = 0;
+    questions.forEach((q) => {
+      const val = answers[q.id] ?? 1;
+      raw += q.reverse ? 5 - val : val;
+    });
+    const std = Math.floor(raw * 1.25);
+    return { raw, std };
   }
 
+  function submitCompletedAssessment() {
+    const report = computeReport();
+    clearDraft();
+    saveHistoryRecord(report);
+    renderReport(report, false);
+  }
+
+  function computeReport() {
+    const a = state.answers;
+    const assessment = state.assessment;
+    const cards = [];
+    let safetyTriggered = false;
+    let highSeverity = false;
+    let extraNote = "";
+    let customBreakdown = null;
+
+    if (assessment.scales.includes("PHQ-9")) {
+      const score = DATA.PHQ9_QUESTIONS.reduce((s, q) => s + (a[q.id] ?? 0), 0);
+      const cls = classifyPhq9(score);
+      if ((a.phq9 ?? 0) >= 1) safetyTriggered = true;
+      if (score >= 15) highSeverity = true;
+      cards.push({
+        label: "PHQ-9 · 患者健康问卷",
+        title: "抑郁症状评估",
+        score,
+        maxScore: 27,
+        classification: cls,
+        segments: [
+          { flex: 5, label: "0-4 正常" },
+          { flex: 5, label: "5-9 轻度" },
+          { flex: 5, label: "10-14 中度" },
+          { flex: 5, label: "15-19 中重" },
+          { flex: 8, label: "20-27 重度" }
+        ]
+      });
+    }
+
+    if (assessment.scales.includes("GAD-7")) {
+      const score = DATA.GAD7_QUESTIONS.reduce((s, q) => s + (a[q.id] ?? 0), 0);
+      const cls = classifyGad7(score);
+      if (score >= 15) highSeverity = true;
+      cards.push({
+        label: "GAD-7 · 广泛性焦虑量表",
+        title: "焦虑症状评估",
+        score,
+        maxScore: 21,
+        classification: cls,
+        segments: [
+          { flex: 5, label: "0-4 正常" },
+          { flex: 5, label: "5-9 轻度" },
+          { flex: 5, label: "10-14 中度" },
+          { flex: 7, label: "15-21 重度" }
+        ]
+      });
+    }
+
+    if (assessment.scales.includes("SDS")) {
+      const { raw, std } = zungScore(DATA.SDS_QUESTIONS, a);
+      const cls = classifySds(std);
+      if ((a.sds19 ?? 1) >= 2) safetyTriggered = true;
+      if (std >= 73) highSeverity = true;
+      cards.push({
+        label: `SDS 抑郁自评 · 粗分 ${raw} × 1.25`,
+        title: "Zung 氏抑郁标准分",
+        score: std,
+        maxScore: 100,
+        classification: cls,
+        segments: [
+          { flex: 53, label: "<53 正常" },
+          { flex: 10, label: "53-62 轻" },
+          { flex: 10, label: "63-72 中" },
+          { flex: 28, label: "≥73 重" }
+        ]
+      });
+    }
+
+    if (assessment.scales.includes("SAS")) {
+      const { raw, std } = zungScore(DATA.SAS_QUESTIONS, a);
+      const cls = classifySas(std);
+      if (std >= 70) highSeverity = true;
+      cards.push({
+        label: `SAS 焦虑自评 · 粗分 ${raw} × 1.25`,
+        title: "Zung 氏焦虑标准分",
+        score: std,
+        maxScore: 100,
+        classification: cls,
+        segments: [
+          { flex: 50, label: "<50 正常" },
+          { flex: 10, label: "50-59 轻" },
+          { flex: 10, label: "60-69 中" },
+          { flex: 31, label: "≥70 重" }
+        ]
+      });
+    }
+
+    if (assessment.scales.includes("BDI-II")) {
+      const score = DATA.BDI2_QUESTIONS.reduce((s, q) => s + (a[q.id] ?? 0), 0);
+      const cls = classifyBdi2(score);
+      if ((a.bdi9 ?? 0) >= 1) safetyTriggered = true;
+      if (score >= 29) highSeverity = true;
+      cards.push({
+        label: "BDI-II · 贝克抑郁量表第二版",
+        title: "认知与抑郁深度评估",
+        score,
+        maxScore: 63,
+        classification: cls,
+        segments: [
+          { flex: 14, label: "0-13 正常" },
+          { flex: 6, label: "14-19 轻" },
+          { flex: 9, label: "20-28 中" },
+          { flex: 35, label: "29-63 重" }
+        ]
+      });
+    }
+
+    if (assessment.scales.includes("BAI")) {
+      const score = DATA.BAI_QUESTIONS.reduce((s, q) => s + (a[q.id] ?? 0), 0);
+      const cls = classifyBai(score);
+      if (score >= 26) highSeverity = true;
+      cards.push({
+        label: "BAI · 贝克焦虑量表",
+        title: "主观恐惧与生理焦虑评估",
+        score,
+        maxScore: 63,
+        classification: cls,
+        segments: [
+          { flex: 8, label: "0-7 正常" },
+          { flex: 8, label: "8-15 轻" },
+          { flex: 10, label: "16-25 中" },
+          { flex: 38, label: "26-63 重" }
+        ]
+      });
+    }
+
+    if (assessment.scales.includes("DASS-21")) {
+      const sumSub = (code) =>
+        DATA.DASS21_QUESTIONS.filter((q) => q.subscale === code).reduce((s, q) => s + (a[q.id] ?? 0), 0) * 2;
+      const dScore = sumSub("D");
+      const aScore = sumSub("A");
+      const sScore = sumSub("S");
+      if ((a.dass21 ?? 0) >= 1) safetyTriggered = true;
+      if (dScore >= 21 || aScore >= 15 || sScore >= 26) highSeverity = true;
+
+      cards.push(
+        {
+          label: "DASS-21 · 抑郁维度（原始分 × 2）",
+          title: "抑郁情绪分量表",
+          score: dScore,
+          maxScore: 42,
+          classification: classifyDassSubscale("D", dScore),
+          segments: [
+            { flex: 10, label: "0-9 正常" },
+            { flex: 4, label: "10-13 轻" },
+            { flex: 7, label: "14-20 中" },
+            { flex: 7, label: "21-27 重" },
+            { flex: 15, label: "28+ 极重" }
+          ]
+        },
+        {
+          label: "DASS-21 · 焦虑维度（原始分 × 2）",
+          title: "焦虑唤醒分量表",
+          score: aScore,
+          maxScore: 42,
+          classification: classifyDassSubscale("A", aScore),
+          segments: [
+            { flex: 8, label: "0-7 正常" },
+            { flex: 2, label: "8-9 轻" },
+            { flex: 5, label: "10-14 中" },
+            { flex: 5, label: "15-19 重" },
+            { flex: 23, label: "20+ 极重" }
+          ]
+        },
+        {
+          label: "DASS-21 · 压力维度（原始分 × 2）",
+          title: "神经紧张/压力分量表",
+          score: sScore,
+          maxScore: 42,
+          classification: classifyDassSubscale("S", sScore),
+          segments: [
+            { flex: 15, label: "0-14 正常" },
+            { flex: 4, label: "15-18 轻" },
+            { flex: 7, label: "19-25 中" },
+            { flex: 8, label: "26-33 重" },
+            { flex: 9, label: "34+ 极重" }
+          ]
+        }
+      );
+    }
+
+    if (assessment.scales.includes("SCL-90")) {
+      const vals = DATA.SCL90_QUESTIONS.map((q) => a[q.id] ?? 1);
+      const total = vals.reduce((s, v) => s + v, 0);
+      const mean = Number((total / 90).toFixed(2));
+      const posCount = vals.filter((v) => v >= 2).length;
+      const negCount = 90 - posCount;
+      const posAvg = posCount > 0 ? Number((vals.filter((v) => v >= 2).reduce((s, v) => s + v, 0) / posCount).toFixed(2)) : 0;
+
+      const factorStats = DATA.SCL90_FACTORS.map((f) => {
+        const sum = f.items.reduce((s, num) => s + (a[`scl${num}`] ?? 1), 0);
+        const avg = Number((sum / f.items.length).toFixed(2));
+        return { name: f.name, avg, count: f.items.length };
+      });
+      const anyFactorHigh = factorStats.some((f) => f.avg >= 2.0);
+      const anySevereFactor = factorStats.some((f) => f.avg >= 3.0);
+      const screenedPositive = total > 160 || posCount > 43 || anyFactorHigh;
+
+      if ((a.scl15 ?? 1) >= 2) safetyTriggered = true;
+      if (anySevereFactor || total >= 225) highSeverity = true;
+
+      const cls = !screenedPositive
+        ? { level: "常模正常范围", css: "sev-none", color: "#2f7a5b", segIndex: 0, desc: `总分 ${total}（均分 ${mean}），阳性项目 ${posCount} 项，各因子均分均低于 2.0。` }
+        : anySevereFactor
+          ? { level: "多项偏高·建议专业解读", css: "sev-modsev", color: "#b94238", segIndex: 2, desc: `总分 ${total}（均分 ${mean}），阳性项目 ${posCount} 项，存在 ≥ 3.0 的中重度因子。` }
+          : { level: "筛查提示关注", css: "sev-mild", color: "#b37d1e", segIndex: 1, desc: `总分 ${total}（均分 ${mean}），阳性项目 ${posCount} 项（阴性 ${negCount} 项，阳性均分 ${posAvg}）。` };
+
+      cards.push({
+        label: "SCL-90 · 总分参考（90–450 分）",
+        title: "十因子综合筛查总览",
+        score: total,
+        maxScore: 450,
+        classification: cls,
+        segments: [
+          { flex: 160, label: "≤160 正常" },
+          { flex: 90, label: "161-250 提示关注" },
+          { flex: 200, label: ">250 较高负荷" }
+        ]
+      });
+
+      customBreakdown = factorStats
+        .sort((x, y) => y.avg - x.avg)
+        .map((f) => ({
+          name: `${f.name}（${f.count} 项）`,
+          valText: `均分 ${f.avg.toFixed(2)} / 5.0`,
+          pct: Math.round(((f.avg - 1) / 4) * 100),
+          color: f.avg >= 3.0 ? "#b94238" : f.avg >= 2.0 ? "#c96429" : "#2f7a5b"
+        }));
+
+      extraNote = `<strong>SCL-90 理性解读提醒：</strong>按国内常模参考，总分 > 160、阳性项目数 > 43 或任一因子均分 ≥ 2.0 即为筛查阳性。但 SCL-90 条目跨度大且含重性精神症状描述，普通人处于急性压力或情绪波动期时，常会出现多个因子同时略高于 2.0 的情况——这并不等于临床患病，建议交由心理咨询师或精神科医生结合访谈综合判断。`;
+    }
+
+    return {
+      id: `rep_${Date.now()}`,
+      createdAt: new Date().toISOString(),
+      assessmentId: assessment.id,
+      assessmentName: assessment.name,
+      answers: { ...a },
+      impact: state.impact,
+      cards,
+      customBreakdown,
+      extraNote,
+      safetyTriggered,
+      highSeverity,
+      summaryChips: cards.map((c) => `${c.title}: ${c.score}分 (${c.classification.level})`)
+    };
+  }
+
+  // ==================== REPORT RENDERING ====================
   function createGaugeSvg(score, maxScore, color) {
     const r = 44;
     const circ = 2 * Math.PI * r;
@@ -571,29 +1098,28 @@
     `;
   }
 
-  function renderScaleCard({ label, title, score, maxScore, classification, segments }) {
+  function renderScaleCard(card) {
     const segColors = ["#2f7a5b", "#b37d1e", "#c96429", "#b94238", "#932732"];
-    const segHtml = segments
+    const segHtml = card.segments
       .map((seg, idx) => {
-        const active = idx === classification.segIndex ? "active" : "";
-        return `<div class="scale-seg ${active}" style="flex:${seg.flex};background:${segColors[idx]}"></div>`;
+        const active = idx === card.classification.segIndex ? "active" : "";
+        return `<div class="scale-seg ${active}" style="flex:${seg.flex};background:${segColors[idx] || segColors[4]}"></div>`;
       })
       .join("");
-
-    const legendHtml = segments.map((seg) => `<span>${seg.label}</span>`).join("");
+    const legendHtml = card.segments.map((seg) => `<span>${seg.label}</span>`).join("");
 
     return `
       <article class="score-card">
         <div class="score-card-head">
           <div>
-            <span class="score-card-label">${label}</span>
-            <h2 class="score-card-title">${title}</h2>
+            <span class="score-card-label">${card.label}</span>
+            <h2 class="score-card-title">${card.title}</h2>
           </div>
-          <span class="severity-pill ${classification.css}">${classification.level}</span>
+          <span class="severity-pill ${card.classification.css}">${card.classification.level}</span>
         </div>
         <div class="score-visual-row">
-          ${createGaugeSvg(score, maxScore, classification.color)}
-          <div class="score-interpretation">${classification.desc}</div>
+          ${createGaugeSvg(card.score, card.maxScore, card.classification.color)}
+          <div class="score-interpretation">${card.classification.desc}</div>
         </div>
         <div class="scale-meter">
           <div class="scale-segments">${segHtml}</div>
@@ -605,186 +1131,172 @@
 
   function buildCareSuggestions(report) {
     const tips = [];
-    const maxLevel = Math.max(
-      report.phqClass ? report.phqClass.segIndex : 0,
-      report.gadClass ? report.gadClass.segIndex : 0
+
+    if (report.safetyTriggered) {
+      tips.push(
+        "<strong>优先保证当下安全：</strong>您在量表的安全警示条目中选出了存在自伤或消极念头。哪怕只是偶尔闪过，也请不要独自默默忍受，尽快与信任的亲友联系，或拨打上方 24 小时免费心理援助热线。"
+      );
+    }
+
+    if (report.highSeverity) {
+      tips.push(
+        "<strong>建议尽快进行专业面诊：</strong>本次得分提示近期心理负荷较重，建议尽早前往综合医院心理科或精神专科门诊，将本报告打印或截图带给医生参考（面诊时医生常会进一步用 HAMD / HAMA / MADRS 进行评估）。"
+      );
+    } else {
+      tips.push(
+        "<strong>保持自我觉察与周期复测：</strong>建议每 2–4 周复测一次同一量表，观察情绪、睡眠与焦虑指标的长期走势。"
+      );
+    }
+
+    if (report.assessmentId !== "phq_gad") {
+      tips.push(
+        "<strong>如需更简洁的日常追踪：</strong>日常复测时可选用「PHQ-9 + GAD-7 联合简版」（仅 16 题），更方便高频对比变化。"
+      );
+    }
+
+    tips.push(
+      "<strong>基础身心节律维护：</strong>保证规律睡眠窗口、每日适当户外自然光照与轻度有氧活动，避免在高度疲惫时做重大压力决策。"
     );
-
-    if (report.phq9ItemVal >= 1) {
-      tips.push(
-        "<strong>优先保证当下安全：</strong>您在第 9 题勾选了“有不如死掉或伤害自己的念头”。哪怕念头只是偶尔闪过，也请不要独自扛着，尽快与信任的亲友待在一起，或拨打上方 24 小时心理援助热线。"
-      );
-    }
-
-    if (maxLevel >= 3) {
-      tips.push(
-        "<strong>寻求专业医疗支持：</strong>您的量表得分提示中重度以上的症状负荷，建议尽早前往综合医院心理科、精神卫生中心或正规心理咨询机构，携带本报告与医生沟通。"
-      );
-    } else if (maxLevel === 2) {
-      tips.push(
-        "<strong>考虑专业心理咨询：</strong>中度情绪困扰往往单靠“硬撑”较难快速缓解，预约一次专业心理评估或心理咨询，能帮您更快理清压力源与应对策略。"
-      );
-    }
-
-    // Symptom-specific tailored tips
-    const a = report.answers;
-    if ((a.phq3 ?? 0) >= 2) {
-      tips.push(
-        "<strong>温和修复睡眠节律：</strong>最近睡眠波动较明显。尝试固定起床时间、睡前 45 分钟减少刷手机与情绪刺激，若躺下 20 分钟仍清醒可起身做些轻缓伸展。"
-      );
-    }
-    if ((a.gad2 ?? 0) >= 2 || (a.gad3 ?? 0) >= 2 || (a.gad4 ?? 0) >= 2) {
-      tips.push(
-        "<strong>给过度思虑设定“暂停区”：</strong>焦虑来袭时可尝试 4-7-8 呼吸或“5-4-3-2-1 感官着陆练习”；每天预留固定的 15 分钟写下担忧并区分“当下可控”与“暂不可控”。"
-      );
-    }
-    if ((a.phq1 ?? 0) >= 2 || (a.phq4 ?? 0) >= 2) {
-      tips.push(
-        "<strong>极小步的“行为激活”：</strong>精力不足时不必逼自己完成大任务，先从 5 分钟散步、晒太阳、洗个热水澡或给朋友发一条简短消息等微行动开始。"
-      );
-    }
-
-    if (tips.length < 3) {
-      tips.push(
-        "<strong>保持日常情绪觉察：</strong>建议每隔 2 周在同一状态或固定时段复测一次，观察睡眠、精力与担忧的走势变化。"
-      );
-      tips.push(
-        "<strong>维持基础身心节律：</strong>规律的三餐、适度户外光照与每周 2–3 次轻度有氧运动，对稳定神经系统与情绪韧性均有明确益处。"
-      );
-    }
 
     return tips;
   }
 
   function renderReport(report, isFromHistory = false) {
     state.lastReport = report;
+    const assessment = getAssessmentById(report.assessmentId);
+
+    els.reportEyebrow.textContent = `${report.assessmentName} · 评估报告`;
+    els.resultHeading.textContent = `${assessment.shortName} 测评结果概览`;
     els.reportMetaTime.textContent = `评估时间：${formatDateTime(report.createdAt)}${isFromHistory ? "（历史记录回看）" : ""}`;
 
-    // Crisis banner logic
-    const highSeverity =
-      (report.phqScore !== null && report.phqScore >= 15) ||
-      (report.gadScore !== null && report.gadScore >= 15);
-
-    if (report.phq9ItemVal >= 1) {
+    // Crisis banner
+    if (report.safetyTriggered) {
       els.crisisBanner.hidden = false;
       els.crisisTitle.textContent = "您的感受很重要，请不要独自承受";
       els.crisisDesc.textContent =
-        "注意到您在 PHQ-9 第 9 题中提到最近出现过消极或伤害自己的念头。当痛苦超出负荷时，大脑会发出求救信号——这并不代表脆弱，您值得被及时接住。如果此刻感到难受，请立即联系下方免费心理援助热线或身边可靠的人。";
-    } else if (highSeverity) {
+        "注意到您在安全警示条目中提到近期出现过消极或伤害自己的念头。当痛苦超出负荷时，求助是最勇敢的选择。如果此刻感到难受，请立即拨打下方 24 小时免费心理援助热线或联系身边信任的人。";
+    } else if (report.highSeverity) {
       els.crisisBanner.hidden = false;
       els.crisisTitle.textContent = "近期心理负荷较重，建议及时获取专业支持";
       els.crisisDesc.textContent =
-        "您的评估得分显示近期可能正在经历较强烈的抑郁或焦虑困扰。除线下医院心理科/精神科外，以下公益热线也可以为您提供即时的情绪支持与转介建议。";
+        "您的评估得分显示近期可能正在经历较强烈的抑郁、焦虑或综合情绪困扰。除线下医院心理科就诊外，以下公益热线也可提供即时的情绪倾听与转介支持。";
     } else {
       els.crisisBanner.hidden = true;
     }
 
     // Score cards
-    const cards = [];
-    if (report.phqScore !== null) {
-      cards.push(
-        renderScaleCard({
-          label: "PHQ-9 · 患者健康问卷",
-          title: "抑郁症状评估",
-          score: report.phqScore,
-          maxScore: 27,
-          classification: report.phqClass,
-          segments: [
-            { flex: 5, label: "0-4 正常" },
-            { flex: 5, label: "5-9 轻度" },
-            { flex: 5, label: "10-14 中度" },
-            { flex: 5, label: "15-19 中重" },
-            { flex: 8, label: "20-27 重度" }
-          ]
-        })
-      );
-    }
-    if (report.gadScore !== null) {
-      cards.push(
-        renderScaleCard({
-          label: "GAD-7 · 广泛性焦虑量表",
-          title: "焦虑症状评估",
-          score: report.gadScore,
-          maxScore: 21,
-          classification: report.gadClass,
-          segments: [
-            { flex: 5, label: "0-4 正常" },
-            { flex: 5, label: "5-9 轻度" },
-            { flex: 5, label: "10-14 中度" },
-            { flex: 7, label: "15-21 重度" }
-          ]
-        })
-      );
-    }
-    els.scoreCardsGrid.innerHTML = cards.join("");
-
-    // Trigger SVG ring animation on next frame
+    els.scoreCardsGrid.innerHTML = report.cards.map(renderScaleCard).join("");
     requestAnimationFrame(() => {
       document.querySelectorAll(".gauge-progress").forEach((circle) => {
         circle.style.strokeDashoffset = circle.dataset.targetOffset;
       });
     });
 
-    // Top-scoring breakdown
-    const usedQuestions = buildQuestionsForMode(report.mode);
-    const sorted = [...usedQuestions]
-      .map((q) => ({ ...q, score: report.answers[q.id] ?? 0 }))
-      .sort((a, b) => b.score - a.score)
-      .slice(0, 6);
+    // Extra note (e.g. SCL-90)
+    if (report.extraNote) {
+      els.reportExtraNote.innerHTML = report.extraNote;
+      els.reportExtraNote.hidden = false;
+    } else {
+      els.reportExtraNote.hidden = true;
+    }
 
-    els.symptomBreakdown.innerHTML = sorted
-      .map((item) => {
-        const pct = Math.round((item.score / 3) * 100);
-        const freqLabel = FREQUENCY_OPTIONS.find((f) => f.value === item.score)?.label ?? "完全不会";
-        const barColor =
-          item.score === 3 ? "#b94238" : item.score === 2 ? "#c96429" : item.score === 1 ? "#b37d1e" : "#7fa595";
-        return `
+    // Breakdown
+    if (report.customBreakdown) {
+      els.breakdownTitle.textContent = "SCL-90 十大症状因子分布";
+      els.breakdownSub.textContent = "按各因子均分由高到低排列（≥ 2.0 提示轻度以上关注，≥ 3.0 提示较明显）";
+      els.symptomBreakdown.innerHTML = report.customBreakdown
+        .map(
+          (item) => `
           <div class="breakdown-item">
             <div class="breakdown-top">
-              <span class="breakdown-name">[${item.scale}] ${item.tag}</span>
-              <span class="breakdown-val">${freqLabel} (${item.score}/3)</span>
+              <span class="breakdown-name">${item.name}</span>
+              <span class="breakdown-val">${item.valText}</span>
             </div>
             <div class="breakdown-bar">
-              <div class="breakdown-fill" style="width:${Math.max(4, pct)}%;background:${barColor}"></div>
+              <div class="breakdown-fill" style="width:${Math.max(4, item.pct)}%;background:${item.color}"></div>
             </div>
           </div>
-        `;
-      })
-      .join("");
+        `
+        )
+        .join("");
+    } else {
+      els.breakdownTitle.textContent = "重点关注维度";
+      els.breakdownSub.textContent = "得分较高的条目往往是目前最消耗您精力的地方";
+      const usedQuestions = getQuestionsForAssessment(assessment);
+      const breakdownItems = usedQuestions
+        .map((q) => {
+          const opts = getOptionsForQuestion(q);
+          const minVal = opts[0].value;
+          const maxVal = opts[opts.length - 1].value;
+          const rawVal = report.answers[q.id] ?? minVal;
+          const effectiveScore = q.reverse ? maxVal + minVal - rawVal : rawVal;
+          const chosenOpt = opts.find((o) => o.value === rawVal) || opts[0];
+          return { q, effectiveScore, maxVal, minVal, chosenOpt };
+        })
+        .sort((x, y) => y.effectiveScore - x.effectiveScore)
+        .slice(0, 7);
 
-    // Functional impact line & suggestions
+      els.symptomBreakdown.innerHTML = breakdownItems
+        .map(({ q, effectiveScore, maxVal, minVal, chosenOpt }) => {
+          const pct = Math.round(((effectiveScore - minVal) / (maxVal - minVal || 1)) * 100);
+          const color = pct >= 85 ? "#b94238" : pct >= 55 ? "#c96429" : pct >= 25 ? "#b37d1e" : "#7fa595";
+          return `
+            <div class="breakdown-item">
+              <div class="breakdown-top">
+                <span class="breakdown-name">[${q.scale}] ${q.tag}</span>
+                <span class="breakdown-val">${chosenOpt.label}</span>
+              </div>
+              <div class="breakdown-bar">
+                <div class="breakdown-fill" style="width:${Math.max(4, pct)}%;background:${color}"></div>
+              </div>
+            </div>
+          `;
+        })
+        .join("");
+    }
+
+    // Impact line & suggestions
     if (report.impact !== null && report.impact !== undefined) {
-      const impLabel = IMPACT_OPTIONS.find((o) => o.value === report.impact)?.label ?? "";
+      const impLabel = DATA.OPTION_SETS.impact.find((o) => o.value === report.impact)?.label ?? "";
       els.impactSummaryLine.textContent = `自我评估日常工作/生活受影响程度：${impLabel}`;
     } else {
-      els.impactSummaryLine.textContent = "结合您本次作答表现整理的自我照顾方向";
+      els.impactSummaryLine.textContent = "结合本次测评特征整理的自我调适与就医方向";
     }
 
-    const tips = buildCareSuggestions(report);
-    els.careSuggestions.innerHTML = tips.map((t) => `<li>${t}</li>`).join("");
+    els.careSuggestions.innerHTML = buildCareSuggestions(report)
+      .map((t) => `<li>${t}</li>`)
+      .join("");
 
-    // Detailed answer tables
-    const tables = [];
-    if (report.mode === "both" || report.mode === "phq9") {
-      tables.push(renderDetailTable("PHQ-9 患者健康问卷明细", PHQ9_QUESTIONS, report.answers));
-    }
-    if (report.mode === "both" || report.mode === "gad7") {
-      tables.push(renderDetailTable("GAD-7 广泛性焦虑量表明细", GAD7_QUESTIONS, report.answers));
-    }
-    els.answerDetailTables.innerHTML = tables.join("");
+    // Answer detail tables grouped by scale
+    const map = {
+      "PHQ-9": DATA.PHQ9_QUESTIONS,
+      "GAD-7": DATA.GAD7_QUESTIONS,
+      "SDS": DATA.SDS_QUESTIONS,
+      "SAS": DATA.SAS_QUESTIONS,
+      "BDI-II": DATA.BDI2_QUESTIONS,
+      "BAI": DATA.BAI_QUESTIONS,
+      "DASS-21": DATA.DASS21_QUESTIONS,
+      "SCL-90": DATA.SCL90_QUESTIONS
+    };
+
+    els.answerDetailTables.innerHTML = assessment.scales
+      .map((scaleName) => renderDetailTable(scaleName, map[scaleName] || [], report.answers))
+      .join("");
 
     showView("result");
   }
 
-  function renderDetailTable(title, questions, answers) {
+  function renderDetailTable(scaleName, questions, answers) {
     const rows = questions
       .map((q, idx) => {
-        const val = answers[q.id] ?? 0;
-        const label = FREQUENCY_OPTIONS.find((f) => f.value === val)?.label ?? "完全不会";
+        const opts = getOptionsForQuestion(q);
+        const rawVal = answers[q.id] ?? opts[0].value;
+        const chosen = opts.find((o) => o.value === rawVal) || opts[0];
+        const reverseHint = q.reverse ? `（反向计分 → ${5 - rawVal} 分）` : `（${rawVal} 分）`;
         return `
           <tr>
             <td>${idx + 1}. ${q.text}</td>
-            <td><strong>${label}</strong>（${val} 分）</td>
+            <td><strong>${chosen.label}</strong> ${reverseHint}</td>
           </tr>
         `;
       })
@@ -792,12 +1304,12 @@
 
     return `
       <div>
-        <h4 class="detail-table-title">${title}</h4>
+        <h4 class="detail-table-title">${scaleName} 作答明细</h4>
         <table class="detail-table">
           <thead>
             <tr>
               <th>题目内容</th>
-              <th>选择频次 / 得分</th>
+              <th>选择项 / 计分</th>
             </tr>
           </thead>
           <tbody>${rows}</tbody>
@@ -806,28 +1318,23 @@
     `;
   }
 
-  // ==================== SUMMARY & HISTORY MODALS ====================
+  // ==================== SUMMARY COPY & MODALS ====================
   function copyReportSummary() {
     if (!state.lastReport) return;
     const r = state.lastReport;
     const lines = [
-      `【心灵晴雨表 · 自测结果摘要】`,
-      `测评时间：${formatDateTime(r.createdAt)}`
+      `【心灵晴雨表 · ${r.assessmentName} 评估摘要】`,
+      `测评时间：${formatDateTime(r.createdAt)}`,
+      ...r.cards.map((c) => `${c.title}：${c.score} / ${c.maxScore} 分 — ${c.classification.level}`)
     ];
-    if (r.phqScore !== null) {
-      lines.push(`PHQ-9（抑郁筛查）：${r.phqScore} / 27 分 — ${r.phqClass.level}`);
-      if (r.phq9ItemVal >= 1) {
-        lines.push(`※ 注意：PHQ-9 第9题（自伤/消极念头）得分为 ${r.phq9ItemVal} 分`);
-      }
-    }
-    if (r.gadScore !== null) {
-      lines.push(`GAD-7（焦虑筛查）：${r.gadScore} / 21 分 — ${r.gadClass.level}`);
+    if (r.safetyTriggered) {
+      lines.push("※ 注意：安全警示条目（自伤/消极念头）有勾选，请优先关注当下安全并寻求支持。");
     }
     if (r.impact !== null && r.impact !== undefined) {
-      const impLabel = IMPACT_OPTIONS.find((o) => o.value === r.impact)?.label ?? "";
+      const impLabel = DATA.OPTION_SETS.impact.find((o) => o.value === r.impact)?.label ?? "";
       lines.push(`日常功能影响：${impLabel}`);
     }
-    lines.push(`注：量表结果仅供自我觉察与就医沟通参考，不构成临床诊断。`);
+    lines.push("注：本结果仅供自我觉察与就医沟通参考，不构成临床诊断。");
 
     const text = lines.join("\n");
     if (navigator.clipboard && navigator.clipboard.writeText) {
@@ -867,7 +1374,7 @@
   function renderHistoryModal() {
     const list = getHistory();
     if (list.length === 0) {
-      els.historyBody.innerHTML = `<div class="history-empty">暂无本地自测记录。<br/>完成一次测评后，结果会自动保存在您的浏览器本地，方便后续对比追踪。</div>`;
+      els.historyBody.innerHTML = `<div class="history-empty">暂无本地自测记录。<br/>完成任意量表测评后，结果会自动保存在您的浏览器本地，方便后续对比追踪。</div>`;
       els.btnClearHistory.hidden = true;
       return;
     }
@@ -875,18 +1382,14 @@
     els.btnClearHistory.hidden = false;
     els.historyBody.innerHTML = `<div class="history-list">${list
       .map((item, idx) => {
-        const badges = [];
-        if (item.phqScore !== null && item.phqClass) {
-          badges.push(`<span class="severity-pill ${item.phqClass.css}">PHQ-9: ${item.phqScore}分 · ${item.phqClass.level}</span>`);
-        }
-        if (item.gadScore !== null && item.gadClass) {
-          badges.push(`<span class="severity-pill ${item.gadClass.css}">GAD-7: ${item.gadScore}分 · ${item.gadClass.level}</span>`);
-        }
+        const pills = (item.cards || [])
+          .map((c) => `<span class="severity-pill ${c.classification.css}">${c.title}: ${c.score}分 · ${c.classification.level}</span>`)
+          .join("");
         return `
           <div class="history-item">
             <div>
-              <div class="history-date">${formatDateTime(item.createdAt)}</div>
-              <div class="history-scores">${badges.join("")}</div>
+              <div class="history-date">${formatDateTime(item.createdAt)} · ${item.assessmentName}</div>
+              <div class="history-scores">${pills}</div>
             </div>
             <button type="button" class="secondary-btn" data-history-idx="${idx}">查看报告</button>
           </div>
@@ -906,26 +1409,55 @@
   }
 
   // ==================== EVENT LISTENERS ====================
-  els.modeCards.forEach((card) => {
-    card.addEventListener("click", () => {
-      state.mode = card.dataset.mode;
-      els.modeCards.forEach((c) => {
-        const selected = c === card;
-        c.classList.toggle("selected", selected);
-        c.querySelector("input").checked = selected;
-      });
+  els.btnQuickPhqGad.addEventListener("click", () => startAssessment("phq_gad"));
+
+  document.querySelectorAll("[data-jump-assessment]").forEach((btn) => {
+    btn.addEventListener("click", () => startAssessment(btn.dataset.jumpAssessment));
+  });
+
+  document.querySelectorAll("[data-scroll-target]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const target = document.getElementById(btn.dataset.scrollTarget);
+      if (target) target.scrollIntoView({ behavior: "smooth" });
     });
   });
 
-  els.btnStart.addEventListener("click", startAssessment);
+  els.catTabs.forEach((tab) => {
+    tab.addEventListener("click", () => {
+      state.activeCategory = tab.dataset.cat;
+      els.catTabs.forEach((t) => t.classList.toggle("active", t === tab));
+      renderDirectory();
+    });
+  });
+
+  els.btnResumeDraft.addEventListener("click", () => {
+    const draft = getDraft();
+    if (draft) startAssessment(draft.assessmentId, draft);
+  });
+
+  els.btnDiscardDraft.addEventListener("click", () => {
+    clearDraft();
+    showToast("已清除未完成的草稿");
+  });
 
   els.btnBackHome.addEventListener("click", () => {
     clearTimeout(state.autoAdvanceTimer);
+    refreshDraftBanner();
     showView("welcome");
   });
 
-  els.btnResultHome.addEventListener("click", () => showView("welcome"));
-  els.btnRetake.addEventListener("click", startAssessment);
+  els.btnResultHome.addEventListener("click", () => {
+    refreshDraftBanner();
+    showView("welcome");
+  });
+
+  els.btnRetake.addEventListener("click", () => {
+    if (state.lastReport) {
+      startAssessment(state.lastReport.assessmentId);
+    } else if (state.assessment) {
+      startAssessment(state.assessment.id);
+    }
+  });
 
   els.btnLayoutStep.addEventListener("click", () => {
     state.layout = "step";
@@ -969,24 +1501,33 @@
       return;
     }
 
-    state.inImpactStep = true;
-    renderQuizUI();
+    finishOrImpactStep();
+  });
+
+  els.btnListNextPage.addEventListener("click", () => {
+    state.listPage += 1;
+    renderListView();
+    window.scrollTo({ top: 0, behavior: "smooth" });
   });
 
   els.btnSubmitList.addEventListener("click", () => {
-    const missing = state.questions.filter((q) => state.answers[q.id] === undefined);
-    if (missing.length > 0) {
-      const firstId = missing[0].id;
-      const card = els.listBody.querySelector(`[data-qid="${firstId}"]`);
+    const firstMissingIdx = state.questions.findIndex((q) => state.answers[q.id] === undefined);
+    if (firstMissingIdx !== -1) {
+      const pageSize = state.questions.length > 45 ? 15 : state.questions.length;
+      state.listPage = Math.floor(firstMissingIdx / pageSize);
+      renderListView();
+      const missingQ = state.questions[firstMissingIdx];
+      const card = els.listBody.querySelector(`[data-qid="${missingQ.id}"]`);
       if (card) {
         card.classList.add("unanswered-highlight");
         card.scrollIntoView({ behavior: "smooth", block: "center" });
       }
-      showToast(`尚有 ${missing.length} 道题目未完成`);
+      const missingCount = state.questions.length - getAnsweredCount();
+      showToast(`尚有 ${missingCount} 道题目未完成，已为您定位到第 ${firstMissingIdx + 1} 题`);
       return;
     }
-    state.inImpactStep = true;
-    renderQuizUI();
+
+    finishOrImpactStep();
     window.scrollTo({ top: 0, behavior: "smooth" });
   });
 
@@ -995,12 +1536,7 @@
     renderQuizUI();
   });
 
-  els.btnFinish.addEventListener("click", () => {
-    const report = computeReport();
-    saveHistoryItem(report);
-    renderReport(report, false);
-  });
-
+  els.btnFinish.addEventListener("click", submitCompletedAssessment);
   els.btnCopySummary.addEventListener("click", copyReportSummary);
   els.btnPrintReport.addEventListener("click", () => window.print());
 
@@ -1019,17 +1555,17 @@
     });
   });
 
-  [els.modalHistory, els.modalInfo].forEach((backdrop) => {
+  [els.modalHistory, els.modalClinician, els.modalInfo].forEach((backdrop) => {
     backdrop.addEventListener("click", (e) => {
       if (e.target === backdrop) closeModal(backdrop);
     });
   });
 
-  // Keyboard shortcuts during step mode
   document.addEventListener("keydown", (e) => {
-    if (!els.modalHistory.hidden || !els.modalInfo.hidden) {
+    if (!els.modalHistory.hidden || !els.modalClinician.hidden || !els.modalInfo.hidden) {
       if (e.key === "Escape") {
         closeModal(els.modalHistory);
+        closeModal(els.modalClinician);
         closeModal(els.modalInfo);
       }
       return;
@@ -1049,9 +1585,10 @@
 
     const q = state.questions[state.currentIndex];
     if (!q) return;
-
-    if (["1", "2", "3", "4"].includes(e.key)) {
-      selectStepOption(q.id, Number(e.key) - 1);
+    const opts = getOptionsForQuestion(q);
+    const keyIdx = ["1", "2", "3", "4", "5"].indexOf(e.key);
+    if (keyIdx !== -1 && keyIdx < opts.length) {
+      selectStepOption(q.id, opts[keyIdx].value);
     } else if (e.key === "ArrowLeft" && !els.btnPrevQ.disabled) {
       els.btnPrevQ.click();
     } else if (e.key === "ArrowRight" && !els.btnNextQ.disabled) {
@@ -1059,6 +1596,9 @@
     }
   });
 
-  // Initialize
+  // ==================== INIT ====================
+  renderDirectory();
+  renderClinicianDirectory();
+  refreshDraftBanner();
   updateHistoryBadge();
 })();
